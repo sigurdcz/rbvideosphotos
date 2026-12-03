@@ -8,12 +8,18 @@ Doporuceny model: Terra - Jde o ohraničenou úpravu vzhledu a interakcí jednoh
 
 - [x] Prohlédnout výchozí stagingové snímky a současné styly.
 - [x] Upravit ikony, aktivní stav a mobilní mřížku.
-- [-] Nasadit na staging a ověřit vzhled a chování.
+- [x] Nasadit na staging a ověřit vzhled a chování.
 
 ## Poznamky
 
 - Rubrika: centrování 30, metalický aktivní stav a stisk 30, čitelnost mobilní mřížky 30, filtrace a související navigace 10. Předchozí stagingové snímky ukazují různě dlouhé řádky filtrů a mírně posunuté glyfy. Výchozí skóre pro tento úkol je 49/100.
 - Navržené šipky používají symetrické SVG. Filtry mají mřížku 2 × 3, samostatné řazení, metalický dekor a efekt stisku s respektem k omezenému pohybu. PHP lint a test vykreslení portfolia prošly.
+- Staging 100/100 pro tři požadované změny. CDP na 320, 390, 540, 899, 900 a 1366 px naměřil nulovou odchylku středu SVG od středu tlačítka. Telefon potvrdil 2 × 3, výšku nejméně 44 px a dotykový výběr. Stisk ukázal transformaci scale .97. Šipky přepínají příběhy. Deploy 47146391717 pro 1b771f4 a úplný publish prošly.
+- Chrome CDP, device scale 1, odmítnutí cookies tlačítkem. Detaily v `work-controls-desktop.png`, `work-controls-mobile.png` a `work-controls-pressed.png`. Celé stránky v `work-controls-full-1366.png` (1366 × 5285) a `work-controls-full-390.png` (390 × 10404).
+
+## Vysledek
+
+Všechny tři úpravy jsou publikované na stagingové homepage.
 
 ---
 
