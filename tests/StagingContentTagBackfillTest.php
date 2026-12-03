@@ -121,6 +121,22 @@ try {
         throw new RuntimeException('Photo themes failed to preserve the existing lists and scope.');
     }
     echo "PASS: five staging-only photo themes, additive updates and repeatability.\n";
+
+    $studio = '139_tag_staging_studio_gallery.sql';
+    $_ENV['APP_URL'] = 'https://rbvideosphotos.cz';
+    if ($service->apply($studio) !== 'skipped-outside-staging') {
+        throw new RuntimeException('Studio tagging must skip outside staging.');
+    }
+    $insert->execute([39, 2, 'rodina-vanocni-studio', 'photo', '["Rodinné focení","Fotografie"]']);
+    $_ENV['APP_URL'] = 'https://staging.rbvideosphotos.cz';
+    $report = json_decode($service->apply($studio), true, 512, JSON_THROW_ON_ERROR);
+    $rerun = json_decode($service->apply($studio), true, 512, JSON_THROW_ON_ERROR);
+    $studioTags = json_decode($pdo->query('SELECT tags FROM portfolio_entries WHERE id = 39')->fetchColumn(), true, 32, JSON_THROW_ON_ERROR);
+    if ($report['updated_slugs'] !== ['rodina-vanocni-studio'] || $rerun['updated_slugs'] !== []
+        || $studioTags !== ['Rodinné focení', 'Fotografie', 'Ateliéry']) {
+        throw new RuntimeException('Studio tagging must append exactly one label.');
+    }
+    echo "PASS: verified gallery retains its family and photography tags after studio tagging.\n";
 } finally {
     $pdo->exec("DROP DATABASE `$name`");
 }

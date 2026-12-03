@@ -459,7 +459,7 @@
         link: node.querySelector('a'),
         title: node.querySelector('[data-work-item-title]').textContent,
         description: node.querySelector('[data-work-item-description]').textContent,
-        tags: JSON.parse(node.dataset.tags)
+        tags: JSON.parse(node.dataset.filterTags)
       };
     });
     var image = layout.querySelector('[data-work-image]');

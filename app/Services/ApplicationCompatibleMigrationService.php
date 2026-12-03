@@ -13,6 +13,7 @@ final class ApplicationCompatibleMigrationService
     private const STAGING_TAG_MIGRATION = '136_tag_existing_staging_content.sql';
     private const STAGING_COUPLE_MIGRATION = '137_tag_staging_wedding_couple_galleries.sql';
     private const STAGING_PHOTO_THEMES_MIGRATION = '138_tag_staging_photo_themes.sql';
+    private const STAGING_STUDIO_MIGRATION = '139_tag_staging_studio_gallery.sql';
     private const STAGING_URL = 'https://staging.rbvideosphotos.cz';
 
     private const SUPPORTED_MIGRATIONS = [
@@ -63,7 +64,8 @@ final class ApplicationCompatibleMigrationService
             || in_array($migrationName, self::PORTFOLIO_STORY_MIGRATIONS, true)
             || $migrationName === self::STAGING_TAG_MIGRATION
             || $migrationName === self::STAGING_COUPLE_MIGRATION
-            || $migrationName === self::STAGING_PHOTO_THEMES_MIGRATION;
+            || $migrationName === self::STAGING_PHOTO_THEMES_MIGRATION
+            || $migrationName === self::STAGING_STUDIO_MIGRATION;
     }
 
     /**
@@ -74,7 +76,12 @@ final class ApplicationCompatibleMigrationService
      */
     public function requiresExistingDemoContent(string $migrationName): bool
     {
-        if (in_array($migrationName, [self::STAGING_TAG_MIGRATION, self::STAGING_COUPLE_MIGRATION, self::STAGING_PHOTO_THEMES_MIGRATION], true)) {
+        if (in_array($migrationName, [
+            self::STAGING_TAG_MIGRATION,
+            self::STAGING_COUPLE_MIGRATION,
+            self::STAGING_PHOTO_THEMES_MIGRATION,
+            self::STAGING_STUDIO_MIGRATION,
+        ], true)) {
             return true;
         }
         return in_array($migrationName, [
@@ -115,6 +122,9 @@ final class ApplicationCompatibleMigrationService
             self::STAGING_TAG_MIGRATION => $this->tagExistingStagingContent($siteId),
             self::STAGING_COUPLE_MIGRATION => $this->tagStagingWeddingCouples($siteId),
             self::STAGING_PHOTO_THEMES_MIGRATION => $this->tagStagingPhotoThemes($siteId),
+            self::STAGING_STUDIO_MIGRATION => $this->appendStagingPortfolioTags($siteId, [
+                'rodina-vanocni-studio' => ['Ateliéry'],
+            ]),
             '048_restore_complete_pricing_content.sql' => $this->applyWithoutResult(
                 static fn() => $seeder->restoreRealPricingContent($siteId)
             ),

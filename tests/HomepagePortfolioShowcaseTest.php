@@ -8,9 +8,9 @@ use App\ViewModels\HomepageData;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $entries = [
-    ['slug' => 'svatebni-klip', 'title' => 'Klip & fotografie', 'tags' => '["Svatba","Svatební klip","Focení v přírodě","Architektura"]'],
-    ['slug' => 'foto', 'title' => 'Fotografie', 'tags' => '["Svatba","Focení v přírodě","Architektura","Zlatá hodina","Zásnuby"]'],
-    ['slug' => 'ostatni', 'title' => 'Ostatní', 'tags' => '["Focení v přírodě","Svatební detaily","Svatební přípravy"]'],
+    ['slug' => 'svatebni-klip', 'title' => 'Klip & fotografie', 'content_type' => 'video', 'tags' => '["Svatba","Svatební klip","Focení v přírodě","Architektura"]'],
+    ['slug' => 'foto', 'title' => 'Fotografie', 'content_type' => 'photo', 'tags' => '["Svatba","Páry","Focení v přírodě","Architektura"]'],
+    ['slug' => 'ostatni', 'title' => 'Ostatní', 'content_type' => 'photo', 'tags' => '["Rodinné focení","Ateliéry"]'],
 ];
 $stories = array_map(static fn(array $entry): array => HomepageData::portfolioStory(
     $entry + [
@@ -36,11 +36,14 @@ $check = static function (bool $result, string $test): void {
     }
 };
 
-$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="svatba"])'), 'Svatby (2)'), 'Count actual matching tags');
-$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="focení v přírodě"])'), 'Focení v přírodě (3)'), 'Show the highest count');
-$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="architektura"])'), 'Architektura (2)'), 'Show the second-highest count');
+$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="svatba"])'), 'Svatby (1)'), 'Count only tagged wedding photos');
+$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="svatební klip"])'), 'Svatební klipy (1)'), 'Count wedding clips separately');
+$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="rodinné focení"])'), 'Rodinné focení (1)'), 'Count family galleries');
+$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="ateliéry"])'), 'Ateliéry (1)'), 'Count studio galleries');
+$check(str_contains($xpath->evaluate('string((//*[@data-work-item])[1]/@data-tags)'), '"svatba"'), 'Keep the original wedding tag on the video');
+$check($xpath->evaluate('string((//*[@data-work-item])[1]/@data-filter-tags)') === '["svatební klip","focení v přírodě","architektura"]', 'Send the same restricted membership to the browser');
 $check($xpath->evaluate('count(//*[@data-work-filter])') === 6.0, 'Limit filters to six with all stories');
-$check($xpath->evaluate('count(//*[@data-work-filter="zásnuby" or @data-work-filter="zlatá hodina" or @data-work-filter="svatební detaily" or @data-work-filter="svatební přípravy"])') === 0.0, 'Hide engagement and the three lower-ranked themes');
+$check($xpath->evaluate('count(//*[@data-work-filter="zásnuby" or @data-work-filter="architektura" or @data-work-filter="focení v přírodě"])') === 0.0, 'Keep secondary themes out of the public controls');
 $check($xpath->evaluate('count(//*[@data-work-filter="dron"])') === 0.0, 'Keep the drone filter hidden');
 $check($xpath->evaluate('string(//*[@data-work-badge])') === 'Svatební klip', 'Show the more specific tag first');
 $check($xpath->evaluate('string(//*[@data-work-detail]/@href)') === '/svatebni-klip', 'Link to the slug');

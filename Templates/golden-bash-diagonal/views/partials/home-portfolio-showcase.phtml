@@ -6,30 +6,15 @@ $filters = [
     'svatba' => ['Svatby', 'M10 7a6 6 0 1 0 0 10m4-10a6 6 0 1 1 0 10M9 4l3-2 3 2'],
     'páry' => ['Páry', 'M3 21v-4a4 4 0 0 1 8 0v4m2 0v-4a4 4 0 0 1 8 0v4M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
     'svatební klip' => ['Svatební klipy', 'M3 10h18v11H3zM3 10l-1-4 18-4 1 4zM8 5l3 3m4-5 3 3'],
+    'rodinné focení' => ['Rodinné focení', 'M2 21v-3a4 4 0 0 1 6-3m8 0a4 4 0 0 1 6 3v3M8 21v-2a4 4 0 0 1 8 0v2M5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-7 3a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+    'ateliéry' => ['Ateliéry', 'M3 7h4l2-3h6l2 3h4v13H3zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z'],
 ];
-$themes = [
-    'zlatá hodina' => ['Zlatá hodina', 'M3 18h18M6 14a6 6 0 0 1 12 0M12 3v3M4 7l2 2m14-2-2 2'],
-    'focení v přírodě' => ['Focení v přírodě', 'M3 19 10 5l4 7 3-4 4 11z'],
-    'architektura' => ['Architektura', 'M3 9 12 3l9 6H3zm2 2v7m5-7v7m4-7v7m5-7v7M3 21h18'],
-    'svatební detaily' => ['Svatební detaily', 'M3 8l4-4h10l4 4-9 13zM3 8h18M7 4l5 17 5-17'],
-    'svatební přípravy' => ['Svatební přípravy', 'M8 5a4 4 0 1 1 4 4v2m0 0 9 5a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2l9-5'],
-];
-$uniqueTags = array_map('array_unique', array_column($stories, 'tags'));
+$uniqueTags = array_map('array_unique', array_column($stories, 'filterTags'));
 $counts = array_count_values(array_merge([], ...$uniqueTags));
-$themeCounts = [];
-foreach ($themes as $key => $theme) {
-    if (isset($counts[$key])) {
-        $themeCounts[$key] = $counts[$key];
-    }
-}
-arsort($themeCounts, SORT_NUMERIC);
-foreach (array_slice(array_keys($themeCounts), 0, 2) as $theme) {
-    $filters[$theme] = $themes[$theme];
-}
 ?>
 <div class="gb-showcase" data-work-showcase>
   <div class="gb-showcase__toolbar">
-    <div class="gb-showcase__filters<?= count($filters) % 2 !== 0 ? ' gb-showcase__filters--odd' : '' ?>" role="group" aria-label="Filtrovat příběhy podle štítku">
+    <div class="gb-showcase__filters" role="group" aria-label="Filtrovat příběhy podle štítku">
       <?php foreach ($filters as $key => [$name, $icon]): ?>
         <button type="button" data-work-filter="<?= $this->e($key) ?>" aria-pressed="<?= $key === '' ? 'true' : 'false' ?>">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $this->e($icon) ?>"/></svg>
@@ -66,7 +51,7 @@ foreach (array_slice(array_keys($themeCounts), 0, 2) as $theme) {
       <ul class="gb-showcase__list" aria-label="Další příběhy">
         <?php foreach ($stories as $index => $story): ?>
           <li data-work-item<?= $index === 0 || $index > 4 ? ' hidden' : '' ?>
-              data-tags="<?= $this->e($json($story['tags'])) ?>" data-date="<?= $this->e($story['publishedAt']) ?>"
+              data-tags="<?= $this->e($json($story['tags'])) ?>" data-filter-tags="<?= $this->e($json($story['filterTags'])) ?>" data-date="<?= $this->e($story['publishedAt']) ?>"
               data-image="<?= $this->e($story['image']) ?>" data-image-position="<?= $this->e($story['imagePosition']) ?>"
               data-hd-poster="<?= $this->e($story['hdPoster']) ?>"
               data-badge="<?= $this->e($story['badge']) ?>">

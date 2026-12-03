@@ -1,3 +1,21 @@
+# UKOL: Filtry portfolia podle připomínek klienta
+
+Datum: 2026-12-03
+Zadani: Oddělit svatební fotogalerie a klipy, ponechat Páry, přidat Rodinné focení a Ateliéry a skrýt tematické filtry.
+Doporuceny model: Terra - Změna propojuje kategorie homepage a ohraničenou datovou migraci.
+
+## Kroky
+
+- [x] Ověřit podklady a určit galerii s doloženým ateliérem.
+- [x] Upravit šest filtrů a přidat štítek ke studiové galerii.
+- [-] Nasadit na staging a ověřit počty a rozložení.
+
+## Poznamky
+
+- Zvolená varianta ponechává Páry, přidává Rodinné focení a Ateliéry. Svatby počítají jen fotografie se štítkem Svatba. Ateliéry byly doložené u vánoční galerie rodiny. Klientské tematické štítky zůstávají v datech. Cílené testy a upgrade 141 migrací prošly.
+
+---
+
 # UKOL: Přechody a ostřejší velký náhled Naše práce
 
 Datum: 2026-12-03
