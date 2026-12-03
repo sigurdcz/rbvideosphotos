@@ -8,11 +8,16 @@ Doporuceny model: Terra - Změna kombinuje výběr obsahu, doplňovací migraci 
 
 - [x] Projít popisy a motivy publikovaných fotogalerií.
 - [x] Doplnit tematickou migraci a výběr nejčetnějších filtrů.
-- [-] Ověřit zachování existujících štítků a výsledné počty na stagingu.
+- [x] Ověřit zachování existujících štítků a výsledné počty na stagingu.
 
 ## Poznamky
 
 - Migrace 138 doplňuje pět témat k 22 doloženým fotogaleriím. Filtr na homepage má čtyři základní tlačítka a přidá až dvě témata podle počtu publikovaných prací. Testy ověřily opakovatelnost, zachování původních štítků a omezení na staging.
+- Run 47150409057 nasadil a7dea4d. Migrace 138 doplnila témata 22 galeriím a publish proběhl. Porovnání všech 37 prací potvrdilo zachování původních štítků. Mobil 390 px zobrazil šest tlačítek ve dvou sloupcích bez horizontálního přetečení.
+
+## Vysledek
+
+Tematické filtry jsou Focení v přírodě (20) a Architektura (6). Další uložené štítky jsou Svatební detaily (4), Svatební přípravy (3) a Zlatá hodina (3). Zásnuby byly skryty z filtru.
 
 ---
 
