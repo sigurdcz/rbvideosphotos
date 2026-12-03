@@ -1,3 +1,23 @@
+# UKOL: Nová sekce Naše práce na homepage
+
+Datum: 2026-12-03
+Zadani: Podle předlohy vytvořit velký náhled příběhu, postranní seznam, filtr skutečných štítků, řazení, šipky a odkazy.
+Doporuceny model: Sol - Úkol propojuje DB obsah, render, ovládání a vizuální ověření na stagingu.
+
+## Kroky
+
+- [x] Zachytit výchozí staging a připravit rozložení.
+- [x] Zapojit publikovaná data, filtrování, řazení a navigaci.
+- [-] Ověřit zobrazení a interakce na desktopu i mobilu.
+- [-] Nasadit na staging a porovnat s předlohou.
+
+## Poznamky
+
+- Rubrika: rozložení 30, toolbar filtrů a řazení 20, obsah náhledu 20, postranní seznam 15, interakce a přístupnost 10, runtime 5. Referenční návrh znázorňuje desktop. Mobil ověřuje stejné ovládání bez přetečení.
+- Výchozí staging 32/100 při 1366 × 960 px. Nové zobrazení je pro Golden Bash Diagonal, používá skutečné štítky a počty, Hero/Thumbnail a přímé slugy. Testy původního kontraktu galerie a homepage performance prošly.
+
+---
+
 # UKOL: Doplnění štítků na stagingu a vizuální srovnání
 
 Datum: 2026-12-03

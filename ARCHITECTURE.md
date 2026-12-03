@@ -17,6 +17,8 @@ Motiv Golden Bash Diagonal vykresluje homepage blok `home_about_cards` mezi hero
 
 Migrace 134 přidává sloupec `tags` do `blog_posts`, `portfolio_entries` a `media`. `NULL` označuje položku před prvním přiřazením a JSON pole `[]` představuje výslovně vyprázdněný seznam. Editor štítků je samostatný formulář chráněný relací a CSRF. S autorizovaným API sdílí validaci a transakční přepis seznamu. Štítky se mění přímo v DB, samostatně od uložení článku či média.
 
+Homepage motivu Golden Bash Diagonal vykresluje v bloku `portfolio-tiles` publikované práce se štítky. Velký náhled upřednostňuje vlastní Hero, malé obrázky vlastní Thumbnail. Ovládání v motivu filtruje podle skutečných štítků a přepíná hlavní náhled se čtyřmi alternativami. Výchozí řazení používá datum publikace sestupně. Položky bez data jsou na konci i při řazení od nejstarších. Odkaz na detail použije slug práce. Náhled jiného motivu předává jeho klíč ještě před doplněním bloků.
+
 ## Stack
 
 - PHP 8+
