@@ -8,12 +8,17 @@ Doporuceny model: Terra - Jde o výběr podle podkladů a malou stagingovou migr
 
 - [x] Projít publikované práce a výchozí počty.
 - [x] Připravit přesné a opakovatelné doplnění štítků.
-- [-] Spustit migraci a ověřit počty a původní štítky.
+- [x] Spustit migraci a ověřit počty a původní štítky.
 
 ## Poznamky
 
 - Staging má 37 prací. Třináct svatebních fotogalerií obsahuje doložené párové portréty. Nebyla nalezena potvrzená zásnubní galerie.
 - Migrace 137 přidává Páry jen ke 13 ověřeným slugům v transakci. Lokální MariaDB potvrdila zachování původních hodnot, opakovatelnost a omezení na staging a vybraný web. Upgrade všech 139 migrací prošel.
+- Staging run 47149219601 nasadil b2a902d. Migrace přidala Páry ke všem 13 ověřeným galeriím a publish proběhl. Porovnání všech 37 seznamů před a po potvrdilo přesně 13 přidání a zachování všech původních hodnot.
+
+## Vysledek
+
+Všechny příběhy 37, Svatby 26, Zásnuby 0, Páry 13, Svatební klipy 13. Pět navržených štítků je uvedeno v odpovědi.
 
 ---
 
