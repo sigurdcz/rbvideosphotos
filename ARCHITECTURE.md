@@ -19,6 +19,8 @@ Migrace 134 přidává sloupec `tags` do `blog_posts`, `portfolio_entries` a `me
 
 Homepage motivu Golden Bash Diagonal vykresluje v bloku `portfolio-tiles` publikované práce se štítky. Velký náhled upřednostňuje vlastní Hero, malé obrázky vlastní Thumbnail. Ovládání v motivu filtruje podle skutečných štítků a přepíná hlavní náhled se čtyřmi alternativami. Výchozí řazení používá datum publikace sestupně. Položky bez data jsou na konci i při řazení od nejstarších. Odkaz na detail použije slug práce. Náhled jiného motivu předává jeho klíč ještě před doplněním bloků.
 
+Nabídka tematických filtrů na homepage doplní čtyři základní tlačítka až dvěma nejčetnějšími štítky z tematické pětice. Každá publikovaná práce se do počtu jednoho štítku započítá jednou. Při shodě rozhodne pořadí v definici pětice.
+
 ## Stack
 
 - PHP 8+

@@ -12,6 +12,7 @@ final class ApplicationCompatibleMigrationService
 {
     private const STAGING_TAG_MIGRATION = '136_tag_existing_staging_content.sql';
     private const STAGING_COUPLE_MIGRATION = '137_tag_staging_wedding_couple_galleries.sql';
+    private const STAGING_PHOTO_THEMES_MIGRATION = '138_tag_staging_photo_themes.sql';
     private const STAGING_URL = 'https://staging.rbvideosphotos.cz';
 
     private const SUPPORTED_MIGRATIONS = [
@@ -61,7 +62,8 @@ final class ApplicationCompatibleMigrationService
         return in_array($migrationName, self::SUPPORTED_MIGRATIONS, true)
             || in_array($migrationName, self::PORTFOLIO_STORY_MIGRATIONS, true)
             || $migrationName === self::STAGING_TAG_MIGRATION
-            || $migrationName === self::STAGING_COUPLE_MIGRATION;
+            || $migrationName === self::STAGING_COUPLE_MIGRATION
+            || $migrationName === self::STAGING_PHOTO_THEMES_MIGRATION;
     }
 
     /**
@@ -72,7 +74,7 @@ final class ApplicationCompatibleMigrationService
      */
     public function requiresExistingDemoContent(string $migrationName): bool
     {
-        if ($migrationName === self::STAGING_TAG_MIGRATION || $migrationName === self::STAGING_COUPLE_MIGRATION) {
+        if (in_array($migrationName, [self::STAGING_TAG_MIGRATION, self::STAGING_COUPLE_MIGRATION, self::STAGING_PHOTO_THEMES_MIGRATION], true)) {
             return true;
         }
         return in_array($migrationName, [
@@ -112,6 +114,7 @@ final class ApplicationCompatibleMigrationService
         return match ($migrationName) {
             self::STAGING_TAG_MIGRATION => $this->tagExistingStagingContent($siteId),
             self::STAGING_COUPLE_MIGRATION => $this->tagStagingWeddingCouples($siteId),
+            self::STAGING_PHOTO_THEMES_MIGRATION => $this->tagStagingPhotoThemes($siteId),
             '048_restore_complete_pricing_content.sql' => $this->applyWithoutResult(
                 static fn() => $seeder->restoreRealPricingContent($siteId)
             ),
@@ -225,10 +228,6 @@ final class ApplicationCompatibleMigrationService
 
     private function tagStagingWeddingCouples(int $siteId): string
     {
-        if (rtrim(Env::get('APP_URL', ''), '/') !== self::STAGING_URL) {
-            return 'skipped-outside-staging';
-        }
-
         // Published photo galleries whose descriptions document a couple portrait session.
         $slugs = [
             'kamila-a-matej', 'aneta-a-martin', 'lenka-a-lukas', 'marie-a-miroslav',
@@ -236,6 +235,44 @@ final class ApplicationCompatibleMigrationService
             'svatba-obilne-pole', 'svatba-cihlova-zed', 'svatba-lesni-kour',
             'svatba-auta-doprovod', 'svatba-priprava-a-detail',
         ];
+        return $this->appendStagingPortfolioTags($siteId, array_fill_keys($slugs, ['Páry']));
+    }
+
+    private function tagStagingPhotoThemes(int $siteId): string
+    {
+        return $this->appendStagingPortfolioTags($siteId, [
+            'kamila-a-matej' => ['Focení v přírodě', 'Architektura'],
+            'aneta-a-martin' => ['Focení v přírodě', 'Architektura'],
+            'lenka-a-lukas' => ['Focení v přírodě', 'Architektura', 'Svatební přípravy'],
+            'marie-a-miroslav' => ['Focení v přírodě', 'Svatební detaily'],
+            'martina-a-jaroslav' => ['Focení v přírodě', 'Svatební detaily'],
+            'simona-a-michal' => ['Focení v přírodě'],
+            'lubos-a-iva' => ['Focení v přírodě', 'Svatební přípravy'],
+            'lucie-a-jarek' => ['Focení v přírodě', 'Svatební detaily'],
+            'lea-foceni-pro-ritualni-saty' => ['Focení v přírodě'],
+            'rodina-levandulove-pole' => ['Focení v přírodě'],
+            'rodina-na-louce' => ['Focení v přírodě'],
+            'tehotenske-ocekavani' => ['Focení v přírodě'],
+            'svatba-obilne-pole' => ['Focení v přírodě', 'Zlatá hodina'],
+            'svatba-cihlova-zed' => ['Architektura'],
+            'svatba-lesni-kour' => ['Focení v přírodě'],
+            'svatba-auta-doprovod' => ['Focení v přírodě'],
+            'svatba-priprava-a-detail' => ['Focení v přírodě', 'Zlatá hodina', 'Svatební detaily', 'Svatební přípravy'],
+            'modelka-boho-a-kvetiny' => ['Focení v přírodě', 'Zlatá hodina'],
+            'modelka-mestska-editorialni' => ['Architektura'],
+            'modelka-cafe-a-cervene-saty' => ['Focení v přírodě'],
+            'modelka-alternativni-gothic' => ['Focení v přírodě'],
+            'modelka-boudoir-interier' => ['Focení v přírodě', 'Architektura'],
+        ]);
+    }
+
+    private function appendStagingPortfolioTags(int $siteId, array $tagsBySlug): string
+    {
+        if (rtrim(Env::get('APP_URL', ''), '/') !== self::STAGING_URL) {
+            return 'skipped-outside-staging';
+        }
+
+        $slugs = array_keys($tagsBySlug);
         $db = Database::getInstance();
         $placeholders = implode(', ', array_fill(0, count($slugs), '?'));
         $db->beginTransaction();
@@ -255,8 +292,14 @@ final class ApplicationCompatibleMigrationService
             foreach ($entries as $entry) {
                 $tags = $entry['tags'] === null ? [] : json_decode($entry['tags'], true, 32, JSON_THROW_ON_ERROR);
                 $keys = array_map(static fn(string $tag): string => mb_strtolower($tag, 'UTF-8'), $tags);
-                if (!in_array('páry', $keys, true)) {
-                    $append->execute(['Páry', $entry['id']]);
+                $additions = array_filter(
+                    $tagsBySlug[$entry['slug']],
+                    static fn(string $tag): bool => !in_array(mb_strtolower($tag, 'UTF-8'), $keys, true)
+                );
+                foreach ($additions as $label) {
+                    $append->execute([$label, $entry['id']]);
+                }
+                if ($additions !== []) {
                     $changed[] = $entry['slug'];
                 }
             }

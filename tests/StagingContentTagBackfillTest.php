@@ -95,6 +95,32 @@ try {
         throw new RuntimeException('Couple tag migration failed to preserve the existing lists and scope.');
     }
     echo "PASS: stage-only couple portraits, exact additive update and repeatability.\n";
+
+    $topics = '138_tag_staging_photo_themes.sql';
+    $_ENV['APP_URL'] = 'https://rbvideosphotos.cz';
+    if ($service->apply($topics) !== 'skipped-outside-staging') {
+        throw new RuntimeException('Photo themes must skip outside staging.');
+    }
+    $otherPortraits = [
+        'lea-foceni-pro-ritualni-saty', 'rodina-levandulove-pole', 'rodina-na-louce', 'tehotenske-ocekavani',
+        'modelka-boho-a-kvetiny', 'modelka-mestska-editorialni', 'modelka-cafe-a-cervene-saty',
+        'modelka-alternativni-gothic', 'modelka-boudoir-interier',
+    ];
+    foreach ($otherPortraits as $index => $slug) {
+        $insert->execute([$index + 30, 2, $slug, 'photo', '["Fotografie"]']);
+    }
+    $_ENV['APP_URL'] = 'https://staging.rbvideosphotos.cz';
+    $report = json_decode($service->apply($topics), true, 512, JSON_THROW_ON_ERROR);
+    $rerun = json_decode($service->apply($topics), true, 512, JSON_THROW_ON_ERROR);
+    $tagLists = $pdo->query('SELECT id, tags FROM portfolio_entries')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $read = static fn(int $id): array => json_decode($tagLists[$id], true, 32, JSON_THROW_ON_ERROR);
+    if (count($report['updated_slugs']) !== 22 || $rerun['updated_slugs'] !== []
+        || $read(1) !== ['Svatba', 'Fotografie', 'Páry', 'Focení v přírodě', 'Architektura']
+        || $read(13) !== ['Svatba', 'Páry', 'Focení v přírodě', 'Zlatá hodina', 'Svatební detaily', 'Svatební přípravy']
+        || $read(20) !== ['Svatba'] || $read(21) !== ['Svatba']) {
+        throw new RuntimeException('Photo themes failed to preserve the existing lists and scope.');
+    }
+    echo "PASS: five staging-only photo themes, additive updates and repeatability.\n";
 } finally {
     $pdo->exec("DROP DATABASE `$name`");
 }

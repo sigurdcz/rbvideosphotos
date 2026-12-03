@@ -1,3 +1,21 @@
+# UKOL: Tematické štítky fotogalerií
+
+Datum: 2026-12-03
+Zadani: Oštítkovat fotogalerie pěti dohodnutými štítky, skrýt Zásnuby a zobrazit dvě nejčetnější témata s limitem šesti tlačítek.
+Doporuceny model: Terra - Změna kombinuje výběr obsahu, doplňovací migraci a omezení filtru.
+
+## Kroky
+
+- [x] Projít popisy a motivy publikovaných fotogalerií.
+- [x] Doplnit tematickou migraci a výběr nejčetnějších filtrů.
+- [-] Ověřit zachování existujících štítků a výsledné počty na stagingu.
+
+## Poznamky
+
+- Migrace 138 doplňuje pět témat k 22 doloženým fotogaleriím. Filtr na homepage má čtyři základní tlačítka a přidá až dvě témata podle počtu publikovaných prací. Testy ověřily opakovatelnost, zachování původních štítků a omezení na staging.
+
+---
+
 # UKOL: Párové a zásnubní štítky na stagingu
 
 Datum: 2026-12-03
