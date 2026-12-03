@@ -8,11 +8,16 @@ Doporuceny model: Luna - Jde o drobnou změnu jednoho filtru a ověření dat.
 
 - [x] Ověřit aktuální počty na stagingu a pravidla v SQL.
 - [x] Vynechat Dron z nabídky a srovnat zbývající ovládací prvky na mobilu.
-- [-] Ověřit změnu po nasazení.
+- [x] Ověřit změnu po nasazení.
 
 ## Poznamky
 
 - Filtry počítají štítky samých publikovaných prací. Počáteční SQL nepřiděluje štítky Páry ani Zásnuby. Skrytí mění nabídku filtrů.
+- Staging run 47147110138 nasadil 936de2f a úplný publish prošel. HTML obsahuje pět filtrů a na šířce 390 px je Všechny příběhy přes oba sloupce.
+
+## Vysledek
+
+Filtr Dron je skrytý. Obsah a uložené štítky se touto změnou neupravovaly.
 
 ---
 
