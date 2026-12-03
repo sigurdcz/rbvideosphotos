@@ -16,6 +16,7 @@ Doporuceny model: Sol - Úkol propojuje DB obsah, render, ovládání a vizuáln
 - Rubrika: rozložení 30, toolbar filtrů a řazení 20, obsah náhledu 20, postranní seznam 15, interakce a přístupnost 10, runtime 5. Referenční návrh znázorňuje desktop. Mobil ověřuje stejné ovládání bez přetečení.
 - Výchozí staging 32/100 při 1366 × 960 px. Nové zobrazení je pro Golden Bash Diagonal, používá skutečné štítky a počty, Hero/Thumbnail a přímé slugy. Testy původního kontraktu galerie a homepage performance prošly.
 - První staging 68/100. CDP potvrdil 37 příběhů, filtrování, prázdný stav, řazení, šipky, postranní výběr a Další příběhy. Publikované CSS odhalilo ztracené pravidlo roztažení sloupců a minimální šířku danou poměrem stran. Druhá iterace zapisuje jednotlivé selektory a explicitní šířku hlavního náhledu.
+- Druhý staging 91/100: všechny interakce a rozložení prošly na 390, 540, 541, 899, 900 a 1366 px. Třetí iterace centruje dolní CTA, upravuje svislé mezery a ořez letterbox náhledu YouTube.
 
 ---
 

@@ -3446,7 +3446,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] .gb-home-about {
 }
 
 body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcase) {
-  padding: clamp(24px, 3vw, 42px) 0;
+  padding: clamp(24px, 2.4vw, 34px) 0;
   background: #fcf8f2;
 }
 #nase-prace:has(.gb-showcase) > .container {
@@ -3474,8 +3474,13 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   color: #4b4540;
   font: 400 12px/1.55 Montserrat, sans-serif;
 }
-#nase-prace:has(.gb-showcase) .hp-portfolio-placeholder { min-width: 0; padding: 0; }
-#nase-prace:has(.gb-showcase) .hp-section-cta { margin: 20px 0 0; text-align: center; }
+#nase-prace:has(.gb-showcase) .hp-portfolio-placeholder { min-width: 0; margin-bottom: 0; padding: 0; }
+#nase-prace:has(.gb-showcase) .hp-section-cta {
+  display: flex;
+  justify-content: center;
+  margin: 16px 0 0;
+  text-align: center;
+}
 #nase-prace:has(.gb-showcase) .hp-section-cta a { min-height: 44px; border-radius: 6px; }
 .gb-showcase [hidden] { display: none !important; }
 .gb-showcase__toolbar, .gb-showcase__navigation, .gb-showcase__more { display: none; }
@@ -3568,7 +3573,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   height: 100%;
   object-fit: cover;
 }
-.gb-showcase__image[src*="/hqdefault.jpg"] { scale: 1.18; }
+.gb-showcase__image--youtube { scale: 1.36; }
 .gb-showcase__copy { min-width: 0; }
 .gb-showcase__copy h3 {
   margin: 8px 0 4px;
@@ -3688,6 +3693,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 @media (max-width: 540px) {
   .gb-showcase__feature { flex-direction: column; align-items: stretch; justify-content: end; }
   .gb-showcase__navigation { margin-top: 9px; }
+  .gb-showcase__image--youtube { scale: 1.42; }
 }
 @media (min-width: 900px) {
   #nase-prace:has(.gb-showcase) > .container { grid-template-columns: minmax(0, 54%) minmax(0, 46%); }
@@ -3695,7 +3701,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   #nase-prace:has(.gb-showcase) > .container > .hp-portfolio-placeholder { grid-column: 1 / -1; }
   #nase-prace:has(.gb-showcase) > .container > div:last-child { grid-column: 1 / -1; }
   #nase-prace:has(.gb-showcase) .section-intro { margin: 0; padding-left: 26px; border-left: 1px solid #d5b984; }
-  #nase-prace:has(.gb-showcase) .hp-portfolio-placeholder { margin-top: clamp(18px, 2.3vw, 32px); }
+  #nase-prace:has(.gb-showcase) .hp-portfolio-placeholder { margin-top: clamp(18px, 1.8vw, 25px); }
   .gb-showcase__toolbar { border-radius: 99px; }
   .gb-showcase__sort { padding-left: 15px; border-left: 1px solid var(--gb-line); }
   .gb-showcase__layout { grid-template-columns: minmax(0, 63fr) minmax(0, 35fr); gap: clamp(17px, 2vw, 29px); }

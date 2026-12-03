@@ -29,11 +29,11 @@ $counts = array_count_values(array_merge([], ...array_column($stories, 'tags')))
       </select>
     </label>
   </div>
-  <p class="gb-showcase__empty" data-work-empty<?= $featured ? ' hidden' : '' ?>>Pro tento výběr zatím nemáme žádné příběhy.</p>
+  <p class="gb-showcase__empty" role="status" data-work-empty<?= $featured ? ' hidden' : '' ?>>Pro tento výběr zatím nemáme žádné příběhy.</p>
   <?php if ($featured): ?>
     <div class="gb-showcase__layout" data-work-layout>
       <article class="gb-showcase__feature">
-        <img class="gb-showcase__image" data-work-image<?= $featured['image'] !== '' ? ' src="' . $this->e($featured['image']) . '"' : ' hidden' ?>
+        <img class="gb-showcase__image<?= str_ends_with($featured['image'], '/hqdefault.jpg') ? ' gb-showcase__image--youtube' : '' ?>" data-work-image<?= $featured['image'] !== '' ? ' src="' . $this->e($featured['image']) . '"' : ' hidden' ?>
              style="object-position:<?= $this->e($featured['imagePosition']) ?>" alt="" loading="lazy">
         <div class="gb-showcase__copy">
           <span class="gb-showcase__badge" data-work-badge<?= $featured['badge'] === '' ? ' hidden' : '' ?>><?= $this->e($featured['badge']) ?></span>
