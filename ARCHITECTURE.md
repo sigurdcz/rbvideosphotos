@@ -19,7 +19,7 @@ Migrace 134 přidává sloupec `tags` do `blog_posts`, `portfolio_entries` a `me
 
 Homepage motivu Golden Bash Diagonal vykresluje v bloku `portfolio-tiles` publikované práce se štítky. Velký náhled upřednostňuje vlastní Hero, malé obrázky vlastní Thumbnail. Ovládání v motivu filtruje podle skutečných štítků a přepíná hlavní náhled se čtyřmi alternativami. Výchozí řazení používá datum publikace sestupně. Položky bez data jsou na konci i při řazení od nejstarších. Odkaz na detail použije slug práce. Náhled jiného motivu předává jeho klíč ještě před doplněním bloků.
 
-Homepage má šest tlačítek včetně všech příběhů. Filtr Svatby vyžaduje svatební štítek u fotogalerie a Svatební klipy odpovídají videím se štítkem klipu. Páry, Rodinné focení a Ateliéry berou členství přímo z uložených štítků. Server používá stejná členství pro počty i pro filtrování v prohlížeči. Velký náhled upřednostňuje variantu `large` nebo originál fotografie. Pro YouTube se při přiblížení k viewportu zkusí dostupný `maxresdefault` a při chybě zůstane standardní `hqdefault`. Při rychlém přepínání se přijme pouze výsledek aktuálního výběru. Krátká animace respektuje `prefers-reduced-motion`.
+Homepage má pět tlačítek včetně všech příběhů. Filtr Svatby vyžaduje svatební štítek u fotogalerie a Svatební klipy odpovídají videím se štítkem klipu. Páry a Rodinné focení berou členství přímo z uložených štítků. Server používá stejná členství pro počty i pro filtrování v prohlížeči. Velký náhled upřednostňuje variantu `large` nebo originál fotografie. Pro YouTube se při přiblížení k viewportu zkusí dostupný `maxresdefault` a při chybě zůstane standardní `hqdefault`. Při rychlém přepínání se přijme pouze výsledek aktuálního výběru. Krátká animace respektuje `prefers-reduced-motion`.
 
 ## Stack
 

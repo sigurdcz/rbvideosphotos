@@ -1,3 +1,16 @@
+# UKOL: Skrytí filtru Ateliéry
+
+Datum: 2026-12-03
+Zadani: Vynechat Ateliéry z nabídky, ponechat studiovou galerii v Rodinném focení a ověřit pět tlačítek.
+Doporuceny model: Luna - Jde o drobnou úpravu jednoho filtru.
+
+## Kroky
+
+- [x] Skrýt samostatný filtr a srovnat zbývající tlačítka.
+- [-] Ověřit a nasadit změnu na stagingu.
+
+---
+
 # UKOL: Filtry portfolia podle připomínek klienta
 
 Datum: 2026-12-03

@@ -166,7 +166,7 @@ final class HomepageData
         $tags = $entry['tags'] === null ? [] : json_decode($entry['tags'], true, 32, JSON_THROW_ON_ERROR);
         $tags = array_values(array_filter($tags, 'is_string'));
         $tagKeys = array_map(static fn(string $tag): string => mb_strtolower($tag, 'UTF-8'), $tags);
-        $priority = ['dron', 'svatební klip', 'zásnuby', 'páry', 'svatba', 'ateliéry'];
+        $priority = ['dron', 'svatební klip', 'zásnuby', 'páry', 'svatba'];
         $primary = array_values(array_intersect($priority, $tagKeys))[0] ?? null;
         $surface = $hasHero ? 'hero' : 'thumbnail';
 

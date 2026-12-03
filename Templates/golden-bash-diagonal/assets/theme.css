@@ -3733,6 +3733,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
     text-align: left;
   }
   .gb-showcase__filters button[aria-pressed="false"] { border-color: #e9dcc7; }
+  .gb-showcase__filters button:first-child { grid-column: 1 / -1; }
   .gb-showcase__filters button span { min-width: 0; }
   .gb-showcase__sort {
     justify-content: space-between;
