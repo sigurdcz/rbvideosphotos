@@ -8,8 +8,8 @@ Doporuceny model: Sol - Úkol propojuje DB obsah, render, ovládání a vizuáln
 
 - [x] Zachytit výchozí staging a připravit rozložení.
 - [x] Zapojit publikovaná data, filtrování, řazení a navigaci.
-- [-] Ověřit zobrazení a interakce na desktopu i mobilu.
-- [-] Nasadit na staging a porovnat s předlohou.
+- [x] Ověřit zobrazení a interakce na desktopu i mobilu.
+- [x] Nasadit na staging a porovnat s předlohou.
 
 ## Poznamky
 
@@ -18,6 +18,12 @@ Doporuceny model: Sol - Úkol propojuje DB obsah, render, ovládání a vizuáln
 - První staging 68/100. CDP potvrdil 37 příběhů, filtrování, prázdný stav, řazení, šipky, postranní výběr a Další příběhy. Publikované CSS odhalilo ztracené pravidlo roztažení sloupců a minimální šířku danou poměrem stran. Druhá iterace zapisuje jednotlivé selektory a explicitní šířku hlavního náhledu.
 - Druhý staging 91/100: všechny interakce a rozložení prošly na 390, 540, 541, 899, 900 a 1366 px. Třetí iterace centruje dolní CTA, upravuje svislé mezery a ořez letterbox náhledu YouTube.
 - Třetí staging 95/100. Tlačítka a geometrie ověřeny na šesti šířkách. Vypočtený scale 1.3334 potvrdil, že společný YouTube selektor vyhrál nad třídou hlavního náhledu. Čtvrtá iterace zvyšuje specifitu uvnitř sekce.
+- Finální staging 97/100. Ořez 1.67 na desktopu a 1.78 na mobilu odstranil pruhy u prvního klipu. Drobné rozdíly v náhledech, obsahu a mezerách jsou vidět ve srovnání. Run 47144999463 pro 9d30301 a úplný publish prošly. Všech šest šířek prošlo bez překrytí a s načtenými pěti náhledy.
+- Chrome CDP, device scale 1, odmítnutí cookies skutečným tlačítkem. Full-page důkaz: `artifacts/work-desktop-full.png` (1366 × 5285) a `artifacts/work-mobile-full.png` (390 × 10349). Detaily: `work-desktop-staging.png`, `work-mobile-staging.png`, `work-mobile-sidebar.png` a srovnání `work-reference-staging.png`.
+
+## Vysledek
+
+Sekce Naše práce na stagingové homepage obsahuje 37 publikovaných příběhů s filtrem skutečných štítků, velkým náhledem a čtyřmi alternativami. Ověřeno řazení, přepínání, prázdný filtr, odkazy a mobilní rozložení.
 
 ---
 
