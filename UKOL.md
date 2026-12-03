@@ -1,3 +1,22 @@
+# UKOL: Šipky a filtry sekce Naše práce
+
+Datum: 2026-12-03
+Zadani: Vycentrovat šipky, přidat metalický aktivní štítek se stiskem a srovnat filtry na mobilu.
+Doporuceny model: Terra - Jde o ohraničenou úpravu vzhledu a interakcí jednoho motivu.
+
+## Kroky
+
+- [x] Prohlédnout výchozí stagingové snímky a současné styly.
+- [x] Upravit ikony, aktivní stav a mobilní mřížku.
+- [-] Nasadit na staging a ověřit vzhled a chování.
+
+## Poznamky
+
+- Rubrika: centrování 30, metalický aktivní stav a stisk 30, čitelnost mobilní mřížky 30, filtrace a související navigace 10. Předchozí stagingové snímky ukazují různě dlouhé řádky filtrů a mírně posunuté glyfy. Výchozí skóre pro tento úkol je 49/100.
+- Navržené šipky používají symetrické SVG. Filtry mají mřížku 2 × 3, samostatné řazení, metalický dekor a efekt stisku s respektem k omezenému pohybu. PHP lint a test vykreslení portfolia prošly.
+
+---
+
 # UKOL: Nová sekce Naše práce na homepage
 
 Datum: 2026-12-03
