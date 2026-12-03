@@ -3573,7 +3573,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   height: 100%;
   object-fit: cover;
 }
-.gb-showcase__image--youtube { scale: 1.36; }
+#nase-prace .gb-showcase__image--youtube { scale: 1.67; }
 .gb-showcase__copy { min-width: 0; }
 .gb-showcase__copy h3 {
   margin: 8px 0 4px;
@@ -3693,7 +3693,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 @media (max-width: 540px) {
   .gb-showcase__feature { flex-direction: column; align-items: stretch; justify-content: end; }
   .gb-showcase__navigation { margin-top: 9px; }
-  .gb-showcase__image--youtube { scale: 1.42; }
+  #nase-prace .gb-showcase__image--youtube { scale: 1.78; }
 }
 @media (min-width: 900px) {
   #nase-prace:has(.gb-showcase) > .container { grid-template-columns: minmax(0, 54%) minmax(0, 46%); }

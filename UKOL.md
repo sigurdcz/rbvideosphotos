@@ -17,6 +17,7 @@ Doporuceny model: Sol - Úkol propojuje DB obsah, render, ovládání a vizuáln
 - Výchozí staging 32/100 při 1366 × 960 px. Nové zobrazení je pro Golden Bash Diagonal, používá skutečné štítky a počty, Hero/Thumbnail a přímé slugy. Testy původního kontraktu galerie a homepage performance prošly.
 - První staging 68/100. CDP potvrdil 37 příběhů, filtrování, prázdný stav, řazení, šipky, postranní výběr a Další příběhy. Publikované CSS odhalilo ztracené pravidlo roztažení sloupců a minimální šířku danou poměrem stran. Druhá iterace zapisuje jednotlivé selektory a explicitní šířku hlavního náhledu.
 - Druhý staging 91/100: všechny interakce a rozložení prošly na 390, 540, 541, 899, 900 a 1366 px. Třetí iterace centruje dolní CTA, upravuje svislé mezery a ořez letterbox náhledu YouTube.
+- Třetí staging 95/100. Tlačítka a geometrie ověřeny na šesti šířkách. Vypočtený scale 1.3334 potvrdil, že společný YouTube selektor vyhrál nad třídou hlavního náhledu. Čtvrtá iterace zvyšuje specifitu uvnitř sekce.
 
 ---
 
