@@ -8,13 +8,18 @@ Doporuceny model: Terra - Změna propojuje jen náhledy a ovládání jednoho mo
 
 - [x] Ověřit současné varianty obrázků a nejnovější klip.
 - [x] Doplnit přechody, rámečky a výběr média.
-- [-] Nasadit na staging a prověřit kvalitu, přepínání a mobil.
+- [x] Nasadit na staging a prověřit kvalitu, přepínání a mobil.
 
 ## Poznamky
 
 - Stagingový YouTube náhled hqdefault má 480 px. Maxresdefault nejnovější práce je dostupný. Rubrika: animace 35, navigační tlačítka 20, obraz 35, runtime 10. Výchozí stav 49/100.
 - Profil pro velký náhled vybírá variantu large a JS ověřuje dostupnost HD náhledu YouTube. Přechody používají 105–180 ms a zohledňují omezený pohyb i rychlé opakované přepnutí. Cílené lokální testy prošly.
 - První staging 93/100: CDP naměřil 1280 × 720 u HD klipu a 1280 × 853 u testované galerie. Ovládání a přechody prošly. HD náhled má černé pásy přímo ve snímku, druhá iterace přidává samostatný ořez bez zásahu do fotografií.
+- Druhý staging 99/100. Run 47152014039 nasadil 2929208, úplný publish i šest kontrolovaných veřejných rout prošly. CDP potvrdil ořez HD videa, obě šipky, rychlé přepínání, omezený pohyb i standardní náhled při zablokování HD. Chrome CDP 1366 × 1024 a 390 × 844 při DPR 1 potvrdil detaily, celé snímky 1366 × 5285 a 390 × 10404 jsou `work-preview-full-1366.png` a `work-preview-full-390.png`.
+
+## Vysledek
+
+Staging má krátké prolnutí, lehký stín šipek a velké náhledy z fotografie large nebo HD videonáhledu. Použitá náhradní kvalita u videa závisí na dostupnosti zdrojového snímku.
 
 ---
 
