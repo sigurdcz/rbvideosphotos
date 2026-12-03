@@ -36,7 +36,8 @@ $check = static function (bool $result, string $test): void {
 };
 
 $check(str_contains($xpath->evaluate('string(//*[@data-work-filter="svatba"])'), 'Svatby (2)'), 'Count actual matching tags');
-$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="dron"])'), 'Dron (0)'), 'Leave missing tags empty');
+$check(str_contains($xpath->evaluate('string(//*[@data-work-filter="zásnuby"])'), 'Zásnuby (0)'), 'Show the exact count for visible tags');
+$check($xpath->evaluate('count(//*[@data-work-filter="dron"])') === 0.0, 'Keep the drone filter hidden');
 $check($xpath->evaluate('string(//*[@data-work-badge])') === 'Svatební klip', 'Show the more specific tag first');
 $check($xpath->evaluate('string(//*[@data-work-detail]/@href)') === '/svatebni-klip', 'Link to the slug');
 $check($xpath->evaluate('string(//*[@data-work-description])') === 'Vybraný popis příběhu', 'Use curated description');

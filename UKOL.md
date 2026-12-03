@@ -1,3 +1,21 @@
+# UKOL: Skrytí filtru Dron
+
+Datum: 2026-12-03
+Zadani: Skrýt filtr Dron a vysvětlit nulové počty u Zásnub a Párů.
+Doporuceny model: Luna - Jde o drobnou změnu jednoho filtru a ověření dat.
+
+## Kroky
+
+- [x] Ověřit aktuální počty na stagingu a pravidla v SQL.
+- [x] Vynechat Dron z nabídky a srovnat zbývající ovládací prvky na mobilu.
+- [-] Ověřit změnu po nasazení.
+
+## Poznamky
+
+- Filtry počítají štítky samých publikovaných prací. Počáteční SQL nepřiděluje štítky Páry ani Zásnuby. Skrytí mění nabídku filtrů.
+
+---
+
 # UKOL: Šipky a filtry sekce Naše práce
 
 Datum: 2026-12-03
