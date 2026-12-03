@@ -3468,7 +3468,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   font: 500 clamp(39px, 4.5vw, 65px)/.93 "Cormorant Garamond", serif;
   letter-spacing: -.025em;
 }
-#nase-prace:has(.gb-showcase) .section-title em { color: #a76b16; font-weight: 400; }
+#nase-prace:has(.gb-showcase) .section-title em { margin-inline-start: .08em; color: #a76b16; font-weight: 400; }
 #nase-prace:has(.gb-showcase) .section-intro {
   margin: 10px 0 18px;
   color: #4b4540;
@@ -3544,6 +3544,8 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   display: flex;
   align-items: end;
   overflow: hidden;
+  width: 100%;
+  min-width: 0;
   min-height: 330px;
   aspect-ratio: 1.42;
   padding: clamp(17px, 2.4vw, 33px);
@@ -3566,6 +3568,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   height: 100%;
   object-fit: cover;
 }
+.gb-showcase__image[src*="/hqdefault.jpg"] { scale: 1.18; }
 .gb-showcase__copy { min-width: 0; }
 .gb-showcase__copy h3 {
   margin: 8px 0 4px;
@@ -3636,7 +3639,7 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 }
 .gb-showcase__row {
   display: grid;
-  grid-template-columns: minmax(70px, 27%) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(70px, min(27%, 116px)) minmax(0, 1fr) auto;
   gap: clamp(8px, 1.3vw, 17px);
   align-items: center;
   color: #211a13;
@@ -3688,7 +3691,9 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 }
 @media (min-width: 900px) {
   #nase-prace:has(.gb-showcase) > .container { grid-template-columns: minmax(0, 54%) minmax(0, 46%); }
-  #nase-prace:has(.gb-showcase) :is(.section-label, .hp-portfolio-placeholder, .hp-section-cta) { grid-column: 1 / -1; }
+  #nase-prace:has(.gb-showcase) > .container > .section-label { grid-column: 1 / -1; }
+  #nase-prace:has(.gb-showcase) > .container > .hp-portfolio-placeholder { grid-column: 1 / -1; }
+  #nase-prace:has(.gb-showcase) > .container > div:last-child { grid-column: 1 / -1; }
   #nase-prace:has(.gb-showcase) .section-intro { margin: 0; padding-left: 26px; border-left: 1px solid #d5b984; }
   #nase-prace:has(.gb-showcase) .hp-portfolio-placeholder { margin-top: clamp(18px, 2.3vw, 32px); }
   .gb-showcase__toolbar { border-radius: 99px; }
