@@ -8,11 +8,16 @@ Doporuceny model: Sol - Jde o malou úpravu veřejného rendereru a nasazovacíc
 
 - [x] Ponechat pouze hodnotu Version::APP ve sdíleném komentáři.
 - [x] Odebrat sestavovací metadata z workflow a upravit dokumentaci a normalizaci snapshotů.
-- [-] Ověřit na stagingu.
+- [x] Ověřit na stagingu.
 
 ## Poznamky
 
 - Zdroj zůstává společný pro běžné i specializované veřejné routy.
+- Actions 45735675251 pro 0915b08 prošly. Všech devět rout má jediný komentář s verzí SW a starý asset vrací 404. PHP lint prošel, HTML snapshoty mají dosavadních 26 rozdílů.
+
+## Vysledek
+
+Staging zobrazuje v HTML komentáři pouze verzi aplikace.
 
 ---
 
@@ -26,13 +31,18 @@ Doporuceny model: Sol - Změna propojuje výstup aplikace a nasazovací workflow
 
 - [x] Dohledat existující komentář, verzi aplikace a zdroj nasazené revize.
 - [x] Přidat do komentáře verzi SW a do obou nasazení generování metadat.
-- [-] Ověřit aplikaci a staging.
+- [x] Ověřit aplikaci a staging.
 
 ## Poznamky
 
 - Verze aplikace je `App\Core\Version::APP`. Sestavení se rozlišuje krátkým SHA a časem UTC. Chybějící build soubor dřív na produkci zavádějícím způsobem vypadal jako lokální `local/dev`.
 - Místní HTML test prošel pro chybějící, platná i poškozená metadata. PHP lint a YAML kontrola pořadí kroků obou workflow prošly.
 - První staging ověřil commit v HTML úvodní stránky. Specializované veřejné routy skládají hlavičku mimo renderHead, proto sdílejí renderVersionComment přes injectPageHeadMetadata.
+- Staging Actions 45734782954 nasadil 4edd658. Hodnota 4edd6587edc9 a čas z metadat se shodují s jediným komentářem na všech devíti ověřených routách. Golden sada má stejný počet 26 neúspěšných porovnání jako před změnou.
+
+## Vysledek
+
+Komentář ve zdroji veřejných stránek na stagingu ukazuje verzi aplikace, revizi, UTC čas sestavení a stav migrací. Obě workflow generují nová metadata při každém nasazení. Produkce čeká na samostatně schválený merge.
 
 ---
 
@@ -47,7 +57,8 @@ Doporuceny model: Sol - Změna propojuje migraci, formulář, API a publikované
 - [x] Zmapovat současný svislý posun a všechny renderovací cesty.
 - [x] Doplnit migraci, uložení a živý náhled obou os.
 - [x] Ověřit uložení, migraci a vykreslení lokálně.
-- [-] Nasadit z dev, po potvrzené záloze spustit migraci a ověřit staging.
+- [x] Nasadit z dev, po potvrzené záloze spustit migraci a ověřit veřejný staging.
+- [x] Sloučit schválenou revizi do master a dokončit produkční nasazení.
 
 ## Poznamky
 
@@ -56,7 +67,15 @@ Doporuceny model: Sol - Změna propojuje migraci, formulář, API a publikované
 - Admin mění vodorovnou a svislou polohu odděleně pro každý obrázek. API a ARCHITECTURE popisují nové hodnoty a význam NULL.
 - MariaDB test potvrdil upgrade s existujícími Y, opakování migrace a uložení/reset obou X v blogu i portfoliu. Chrome potvrdil šest náhledů a detailové Hero obou Golden Bash motivů na 1440 a 390 px. Celá sada má stejných 6 regresních a 26 golden selhání jako výchozí revize.
 - Uživatel potvrdil aktuální zálohu stagingové databáze.
+- Staging Actions 45702355217 pro `383c6ae` prošel, údržba aplikovala 133 a úplný publish uspěl. Výpisy, detaily, homepage i admin login vrací 200. Stagingové HTML a CSS obsahují vodorovnou pozici. Přihlášený formulář na stagingu nebyl ověřen.
 - Nový rozsah produkčního merge bude potřeba posoudit po stagingu.
+- Uživatel 2026-11-26 potvrdil merge celého dev@383c6ae do master@cf73a77 a aktuální zálohu produkční databáze. Souhlas zahrnuje migrace 132–133 a publikaci.
+- GitHub PR #1 sloučen jako fb37c17. Strom odpovídá schválenému dev@383c6ae. Produkční Actions 45733794868 prošly. Údržba aplikovala migrace 132 a 133 z původní verze 131 a úplný publish uspěl.
+- Produkční homepage hlásí migraci 133. Homepage, blog, portfolio, oba typy detailu, kontakt, přihlášení i obnova odpovídají 200. Vygenerovaný CSS a detaily s Hero obsahují obě osy. GET a POST změny jména bez relace přesměrují na přihlášení.
+
+## Vysledek
+
+Vodorovný posuvník pro Hero a Thumbnail blogu i portfolia je nasazen na stagingu a v produkci. Wiki záznam popisuje zapojení posuvníků, CSS, opakovatelnou migraci a produkční ověření.
 
 ---
 
@@ -71,7 +90,9 @@ Doporuceny model: Sol - Změna zasahuje přihlašování, session a obnovu účt
 - [x] Ověřit přihlašování, obnovu a databázovou unikátnost jména.
 - [x] Přidat chráněný formulář a uložení vlastního jména.
 - [x] Ověřit úspěch, duplicitu, nesprávné heslo a návaznost přihlášení.
-- [-] Nasadit a ověřit na stagingu.
+- [x] Nasadit a ověřit ochranu formuláře na stagingu.
+- [x] Uživatel po ověření na stagingu potvrdil, že změna funguje.
+- [ ] Získat souhlas s celým rozsahem produkčního merge a případnou migrací.
 
 ## Poznamky
 
@@ -79,10 +100,14 @@ Doporuceny model: Sol - Změna zasahuje přihlašování, session a obnovu účt
 - Formulář a navigace používají chráněnou routu účtu. Uložení vyžaduje aktuální heslo a CSRF, unikátnost hlídá databáze. Auth načítá aktuální jméno při kontrole relace.
 - Obnova kontroluje délku v UTF-8 znacích stejně jako uložení. Integrační testy pokrývají změnu, kolizi, platnou relaci a obnovu novým jménem. README a ARCHITECTURE popisují formulář a jeho dopady.
 - Integrační sady prošly (17 a 25 kontrol), dotčené PHP soubory prošly lintem.
+- Lokální HTTP test s vlastní databází ověřil formulář v administraci, odmítnutí neplatné změny a přihlášení po přejmenování.
+- Staging Actions 45698117923 pro `70f7488` prošel. GET i POST bez přihlášení vrací 302 na přihlášení, přihlašovací stránka vrací 200. Testovací účet pro přihlášenou kontrolu stagingu nebyl dostupný.
+- Wiki reflection UPDATE: do stávajícího záznamu o vlastním hesle byl doplněn postup a ověření změny jména.
+- Produkční požadavek po ověření změny jména. Rozsah `origin/master@cf73a77` → `origin/dev@70f7488` obsahuje devět commitů a migraci 132 pro obrázky článků. Čeká na potvrzení celého rozsahu.
 
 ## Vysledek
 
-Změna vlastního přihlašovacího jména je hotová a ověřená integračními testy. Nasazení a kontrola stagingu probíhají.
+Změna vlastního přihlašovacího jména je nasazená na stagingu. Plný průchod včetně nového přihlášení prošel lokálně na izolovaném účtu.
 
 ---
 
@@ -97,7 +122,8 @@ Doporuceny model: Sol - Změna CC příjemců rozšiřuje přístup k resetovac�
 - [x] Ověřit existující formulář, obnovu, SMTP a ochranu nastavení příjemců.
 - [x] Napojit obnovu na uložené CC a zpřístupnit změnu hesla v hlavní navigaci.
 - [x] Ověřit změnu i obnovu hesla v izolovaných testech a aktualizovat dokumentaci.
-- [-] Připravit commit na dev a ověřit staging.
+- [x] Připravit commit na dev a ověřit nasazení a veřejné routy na stagingu.
+- [ ] Ověřit skutečné doručení testovacího resetu a přihlášení testovacím účtem na stagingu, až budou k dispozici potvrzené testovací schránky a účet.
 
 ## Poznamky
 
@@ -105,6 +131,7 @@ Doporuceny model: Sol - Změna CC příjemců rozšiřuje přístup k resetovac�
 - Pracovní větev je dev. Složka artifacts/ patří k dřívější práci.
 - Obnova čte hlavní adresu a CC jediným dotazem. Neplatné CC zastaví žádost před vytvořením tokenu. Nastavení vysvětluje oprávnění každého příjemce obnovy.
 - Obnova (22 kontrol), změna hesla (12), ochrana nastavení (13), archiv (24), SMTP, parser adres a nastavení prošly. Test změny hesla nyní očekává i existující počet spam záznamů.
+- Staging Actions 45695253062 pro commit 437bc31 skončil úspěšně. Přihlášení a obnova vracejí HTTP 200, obnova zobrazuje nové informace pro CC a pro neexistující login vrací obecnou odpověď. Změna hesla bez přihlášení vrací 302 na přihlášení.
 
 ## Vysledek
 
