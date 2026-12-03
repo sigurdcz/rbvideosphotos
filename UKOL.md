@@ -1,3 +1,23 @@
+# UKOL: Doplnění štítků na stagingu a vizuální srovnání
+
+Datum: 2026-12-03
+Zadani: Spustit připravený SQL skript na stagingu, ověřit štítky všech tří typů obsahu a ukázat srovnání sekce O nás.
+Doporuceny model: Sol - Úkol zahrnuje zápis do stagingové databáze a ověření výsledků.
+
+## Kroky
+
+- [x] Najít zabezpečený vstup pro stagingový zápis a ověřit dostupnost obou snímků.
+- [x] Připravit a ověřit omezené spuštění SQL skriptu přes migrátor.
+- [-] Spustit migraci a zkontrolovat počty i ukázky uložených štítků.
+- [x] Sestavit srovnání výřezů sekce O nás.
+
+## Poznamky
+
+- Záloha stagingové DB a přístup k migrační údržbě byly potvrzeny ve stejné relaci.
+- Migrace 136 volá původní SQL jen při stagingovém APP_URL. Izolovaná MariaDB potvrdila všechny tři počty, zachování prázdného seznamu a jiného webu i nulový druhý průchod. Upgrade 138 migrací prošel.
+
+---
+
 # UKOL: O nás na homepage a štítky obsahu
 
 Datum: 2026-12-03

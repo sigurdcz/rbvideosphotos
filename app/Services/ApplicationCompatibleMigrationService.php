@@ -6,9 +6,12 @@ namespace App\Services;
 
 use App\Repositories\SiteRepository;
 use App\Core\Database;
+use App\Core\Env;
 
 final class ApplicationCompatibleMigrationService
 {
+    private const STAGING_TAG_MIGRATION = '136_tag_existing_staging_content.sql';
+
     private const SUPPORTED_MIGRATIONS = [
         '048_restore_complete_pricing_content.sql',
         '050_restore_missing_production_seo_pages.sql',
@@ -54,7 +57,8 @@ final class ApplicationCompatibleMigrationService
     public function supports(string $migrationName): bool
     {
         return in_array($migrationName, self::SUPPORTED_MIGRATIONS, true)
-            || in_array($migrationName, self::PORTFOLIO_STORY_MIGRATIONS, true);
+            || in_array($migrationName, self::PORTFOLIO_STORY_MIGRATIONS, true)
+            || $migrationName === self::STAGING_TAG_MIGRATION;
     }
 
     /**
@@ -65,6 +69,9 @@ final class ApplicationCompatibleMigrationService
      */
     public function requiresExistingDemoContent(string $migrationName): bool
     {
+        if ($migrationName === self::STAGING_TAG_MIGRATION) {
+            return true;
+        }
         return in_array($migrationName, [
             '055_apply_content_seo_remediation.sql',
             '067_fix_mix_manifest_model_count_copy.sql',
@@ -100,6 +107,7 @@ final class ApplicationCompatibleMigrationService
         $seeder = $this->seeder;
 
         return match ($migrationName) {
+            self::STAGING_TAG_MIGRATION => $this->tagExistingStagingContent($siteId),
             '048_restore_complete_pricing_content.sql' => $this->applyWithoutResult(
                 static fn() => $seeder->restoreRealPricingContent($siteId)
             ),
@@ -159,5 +167,55 @@ final class ApplicationCompatibleMigrationService
     {
         $handler();
         return 'application-compatible';
+    }
+
+    private function tagExistingStagingContent(int $siteId): string
+    {
+        if (rtrim(Env::get('APP_URL', ''), '/') !== 'https://staging.rbvideosphotos.cz') {
+            return 'skipped-outside-staging';
+        }
+        $sql = file_get_contents(dirname(__DIR__, 2) . '/database/seeds/tag_existing_content.sql');
+        if ($sql === false) {
+            throw new \RuntimeException('Nelze načíst SQL pro doplnění štítků.');
+        }
+        $db = Database::getInstance();
+        $db->prepare('SET @tag_site_id = ?')->execute([$siteId]);
+        $emulation = $db->getAttribute(\PDO::ATTR_EMULATE_PREPARES);
+        $db->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+        try {
+            $batch = $db->query($sql);
+            $batch->closeCursor();
+        } finally {
+            $db->setAttribute(\PDO::ATTR_EMULATE_PREPARES, (bool)$emulation);
+        }
+        $changed = $db->query('SELECT @tag_blog_count, @tag_portfolio_count, @tag_media_count')
+            ->fetch(\PDO::FETCH_NUM);
+        $results = [];
+        $samples = [
+            'blog_posts' => ['slug', 'jak-vybrat-misto-na-foceni'],
+            'portfolio_entries' => ['slug', 'kamila-a-matej'],
+            'media' => ['original_filename', 'weare5.jpg'],
+        ];
+        foreach (array_keys($samples) as $index => $table) {
+            [$key, $value] = $samples[$table];
+            $counts = $db->prepare("SELECT COUNT(*) AS total,
+                COUNT(CASE WHEN JSON_LENGTH(tags) > 0 THEN 1 END) AS tagged,
+                COUNT(CASE WHEN JSON_LENGTH(tags) = 0 THEN 1 END) AS cleared
+                FROM {$table} WHERE site_id = ?");
+            $counts->execute([$siteId]);
+            $summary = array_map('intval', $counts->fetch());
+            if ($summary['total'] === 0 || $summary['total'] !== $summary['tagged'] + $summary['cleared']) {
+                throw new \RuntimeException('Kontrola doplnění štítků selhala pro ' . $table);
+            }
+            $example = $db->prepare("SELECT tags FROM {$table} WHERE site_id = ? AND {$key} = ? ORDER BY id LIMIT 1");
+            $example->execute([$siteId, $value]);
+            $tags = $example->fetchColumn();
+            $results[$table] = $summary + [
+                'changed' => (int)$changed[$index],
+                'sample_key' => $value,
+                'sample_tags' => is_string($tags) ? json_decode($tags, true, 512, JSON_THROW_ON_ERROR) : null,
+            ];
+        }
+        return json_encode(['site_id' => $siteId, 'results' => $results], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 }
