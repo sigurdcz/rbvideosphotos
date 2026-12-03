@@ -88,6 +88,9 @@ final class PageComposer
         $html = HomepageSectionRenderer::injectHomepageThemeDataSources($html, $blocks, $isHome);
         $html = HomepageSectionRenderer::stabilizeGoldenBashHero($html, $isHome, self::themeKey($ctx));
         $html = CenikPageRenderer::inject($html, $blocks, $pageKey, self::themeKey($ctx), $editMode);
+        if ($isHome && !$editMode) {
+            $html = HomepageSectionRenderer::renderHomepageAboutCards($html, $blocks, self::themeKey($ctx));
+        }
         $html = HomepageSectionRenderer::injectHomepageAboutVisualSource($html, (int)$page['id'], (int)$page['site_id'], $isHome);
         $html = GoldenBashAboutRenderer::compose($html, $isHome, self::themeKey($ctx), $editMode);
         $html = HomepageSectionRenderer::removeLegacyVideoWeddingTag($html);
@@ -141,6 +144,9 @@ final class PageComposer
         $html = HomepageSectionRenderer::injectHomepageThemeDataSources($html, $blocks, $isHome);
         $html = HomepageSectionRenderer::stabilizeGoldenBashHero($html, $isHome, self::themeKey($ctx));
         $html = CenikPageRenderer::inject($html, $blocks, $pageKey, self::themeKey($ctx));
+        if ($isHome) {
+            $html = HomepageSectionRenderer::renderHomepageAboutCards($html, $blocks, self::themeKey($ctx));
+        }
         $html = HomepageSectionRenderer::injectHomepageAboutVisualSource($html, (int)$page['id'], (int)($page['site_id'] ?? 0), $isHome);
         $html = GoldenBashAboutRenderer::compose($html, $isHome, self::themeKey($ctx));
         $html = HomepageSectionRenderer::removeLegacyVideoWeddingTag($html);

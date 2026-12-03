@@ -6,6 +6,7 @@ use App\Core\Config;
 use App\Core\Env;
 use App\Core\SlugTrait;
 use App\Repositories\BlogRepository;
+use App\Repositories\ContentTagRepository;
 use App\Repositories\MediaRepository;
 use App\Repositories\PortfolioRepository;
 use App\Repositories\SiteRepository;
@@ -39,7 +40,13 @@ class ApiController
         $path   = rtrim(substr($uri, strlen('/api/v1')), '/');
 
         // ── Articles ──────────────────────────────────────────────────────────
-        if ($path === '/articles') {
+        if (preg_match('#^/(articles|portfolio|media)/([^/]+)/tags$#', $path, $m)) {
+            if ($method === 'GET' || $method === 'PUT') {
+                $this->contentTags($m[1], $m[2], $method === 'PUT');
+            } else {
+                $this->methodNotAllowed();
+            }
+        } elseif ($path === '/articles') {
             if ($method === 'GET')       $this->listArticles();
             elseif ($method === 'POST')  $this->createArticle();
             else                         $this->methodNotAllowed();
@@ -89,6 +96,51 @@ class ApiController
             ]]);
         }
         exit;
+    }
+
+    private function contentTags(string $type, string $address, bool $write): void
+    {
+        $site = (new SiteRepository())->findFirst();
+        $key = $type === 'media'
+            ? filter_var($address, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : rawurldecode($address);
+        $repo = new ContentTagRepository();
+        $item = null;
+        if ($site && $key !== false) {
+            if ($write) {
+                try {
+                    $raw = file_get_contents('php://input', false, null, 0, 16385);
+                    if ($raw === false || strlen($raw) > 16384) {
+                        http_response_code(413);
+                        echo json_encode(['error' => 'Tag request is limited to 16384 bytes.']);
+                        return;
+                    }
+                    $body = json_decode($raw, false, 32, JSON_THROW_ON_ERROR);
+                } catch (\JsonException $e) {
+                    http_response_code(400);
+                    echo json_encode(['error' => 'Invalid JSON body.']);
+                    return;
+                }
+                try {
+                    if (!is_array($body->tags ?? null)) {
+                        throw new \InvalidArgumentException('Použijte pole štítků v atributu tags.');
+                    }
+                    $item = $repo->replace((int)$site['id'], $type, $key, $body->tags);
+                } catch (\InvalidArgumentException $e) {
+                    http_response_code(422);
+                    echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+                    return;
+                }
+            } else {
+                $item = $repo->find((int)$site['id'], $type, $key);
+            }
+        }
+        if ($item === null) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Content item not found.']);
+            return;
+        }
+        echo json_encode($item, JSON_UNESCAPED_UNICODE);
     }
 
     // ── Articles - read ───────────────────────────────────────────────────────

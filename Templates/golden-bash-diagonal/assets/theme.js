@@ -446,7 +446,7 @@
   var process = document.querySelector('#proces');
   var contact = document.querySelector('#kontakt');
 
-  if (services) {
+  if (services && !services.hasAttribute('data-home-about-cards')) {
     services.classList.add('gb-services', 'gb-services-profile');
     Array.prototype.slice.call(services.querySelectorAll('.hp-svc-card, .premium-service-card')).forEach(function (card, index) {
       if (index < 6) {

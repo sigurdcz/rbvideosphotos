@@ -239,9 +239,33 @@ final class HomepageSectionRenderer
     return preg_replace('~(<main\b[^>]*>)~i', '$1' . $source, $html, 1) ?? $html;
 }
 
+    public static function renderHomepageAboutCards(string $html, array $blocks, ?string $themeKey): string
+    {
+        if ($themeKey !== 'golden-bash-diagonal' || str_contains($html, 'data-home-about-cards')) {
+            return $html;
+        }
+        $content = self::blockContent($blocks, 'home_about_cards');
+        if ($content === '') {
+            return $html;
+        }
+        $section = '<section class="section gb-home-about" id="sluzby" aria-labelledby="gb-home-about-title" data-home-about-cards>'
+            . $content . '</section>';
+        $result = preg_replace_callback(
+            '~<section\b(?=[^>]*\bid=(["\'])sluzby\1)[^>]*>.*?</section>~is',
+            static fn(): string => $section,
+            $html,
+            1,
+            $count
+        );
+        if ($result === null || $count !== 1) {
+            throw new \RuntimeException('Homepage nemá sekci Služby potřebnou pro vykreslení O nás.');
+        }
+        return $result;
+    }
+
 public static function injectHomepageAboutVisualSource(string $html, int $pageId, int $siteId, bool $isHome): string
 {
-    if (!$isHome) {
+    if (!$isHome || str_contains($html, 'data-home-about-cards')) {
         return $html;
     }
 

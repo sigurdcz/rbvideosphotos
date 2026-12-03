@@ -49,9 +49,26 @@ Neplatny nebo chybejici klic vraci `401 Unauthorized`.
 | `DELETE` | `/api/v1/portfolio/{slug}` | smazani portfolio polozky |
 | `POST` | `/api/v1/media` | upload jednoho nebo vice souboru |
 | `DELETE` | `/api/v1/media/{id}` | smazani media a jeho variant |
+| `GET`, `PUT` | `/api/v1/articles/{slug}/tags` | čtení a změna štítků blogového článku |
+| `GET`, `PUT` | `/api/v1/portfolio/{slug}/tags` | čtení a změna štítků položky Naše práce |
+| `GET`, `PUT` | `/api/v1/media/{id}/tags` | čtení a změna štítků média |
 | `GET` | `/api/v1/key` | vrati aktualni API klic po uspesne autentizaci |
 
 ## Articles
+
+### Štítky obsahu
+
+Všechny tři cesty používají stejný API klíč jako ostatní endpointy a hledají položku na prvním webu instalace. U článků fungují i koncepty. ID média najdete v odpovědi uploadu nebo v knihovně médií.
+
+Příklad těla požadavku `PUT /api/v1/portfolio/kamila-a-matej/tags` s typem `application/json`
+
+```json
+{"tags":["Svatba","Fotografie"]}
+```
+
+`PUT` nahradí celý seznam. Předávejte nejvýše 30 neprázdných štítků, každý nejvýše 60 znaků. Opakované názvy se sloučí bez ohledu na velikost písmen. `{"tags":[]}` štítky odebere. Úspěšné `GET` i `PUT` vrátí `id`, `title`, `tags` a u článků také `slug`.
+
+Chybové odpovědi jsou `400` při neplatném JSON, `401` při chybějícím či chybném klíči, `404` při chybějící položce, `405` při jiné metodě, `413` při překročení limitu 16 KiB a `422` při neplatném seznamu štítků.
 
 ### `GET /api/v1/articles`
 

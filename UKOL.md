@@ -1,3 +1,27 @@
+# UKOL: O nás na homepage a štítky obsahu
+
+Datum: 2026-12-03
+Zadani: Upravit blok O nás dle předlohy, přidat štítky médiím, portfoliu a blogu, zpřístupnit zápis přes API a připravit SQL pro stávající obsah.
+Doporuceny model: Sol - Úkol propojuje databázovou migraci, administraci, API a staging.
+
+## Kroky
+
+- [x] Zmapovat veřejné renderování, správu obsahu, API a seedery.
+- [x] Ověřit nový serverový blok O nás na desktopu i mobilu.
+- [x] Ověřit správu v administraci a autentizované API.
+- [x] Připravit SQL a ověřit jeho opakovatelnost.
+- [-] Nasadit na staging a ověřit skutečný výstup.
+
+## Poznamky
+
+- Výchozí větev je dev. Předloha určuje vzhled bloku O nás pod úvodem.
+- Migrace 134 přidává štítky ke třem typům obsahu. Samostatný editor a API sdílejí validaci i uložení.
+- Migrace 135 ukládá čtyřkartový blok pro Golden Bash Diagonal. Živý render a publish používají stejný výstup.
+- MariaDB upgrade prošel pro všech 137 migrací. Izolovaná kopie potvrdila rozsah webu, štítky pro všechny tři typy a opakovatelný backfill. Lokální HTTP ověřilo API i CSRF editoru. Chrome ověřil rozložení 1366 a 390 px.
+- Uživatel potvrdil zálohu stagingové DB. Ověřený stagingový token je dostupný v lokální konfiguraci.
+
+---
+
 # UKOL: Zkrácení komentáře na verzi SW
 
 Datum: 2026-11-26

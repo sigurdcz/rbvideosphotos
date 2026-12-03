@@ -3358,3 +3358,89 @@ body.theme-golden-bash .gb-portfolio-article-hero p{max-width:680px!important;ma
 }
 body.theme-golden-bash img[style*="--article-focus-y"],
 body.theme-golden-bash .gb-portfolio-article-hero>.hero-bg[style*="--article-focus-y"]{object-position:var(--article-focus-x,50%) var(--article-focus-y)!important}
+
+body.theme-golden-bash[data-cms-page-key="homepage"] .gb-home-about {
+  padding: clamp(24px, 3.2vw, 46px) 0;
+  background: var(--gb-paper);
+  border-block: 1px solid var(--gb-line);
+}
+.gb-home-about__layout {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+.gb-home-about__intro h2 {
+  margin: 3px 0 7px;
+  color: var(--gb-ink);
+  font: 500 clamp(40px, 4.2vw, 62px)/.95 "Cormorant Garamond", serif;
+}
+.gb-home-about__intro p {
+  margin: 0 0 12px;
+  max-width: 43ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #4b4540;
+}
+.gb-home-about__intro .gb-home-about__label {
+  margin-bottom: 5px;
+  color: #825110;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.gb-home-about__intro .gb-button {
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 6px;
+  gap: .5em;
+}
+.gb-home-about__cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.gb-home-about__cards a {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  justify-items: center;
+  height: 100%;
+  padding: clamp(12px, 1.5vw, 21px) clamp(7px, 1vw, 15px);
+  text-align: center;
+  text-decoration: none;
+  color: #714813;
+  border: 1px solid rgba(120, 85, 35, .15);
+  border-radius: 9px;
+  box-shadow: 0 2px 6px rgba(72, 49, 24, .05);
+}
+.gb-home-about__cards a:hover { background: var(--gb-soft); }
+.gb-home-about a:focus-visible { outline: 2px solid #825110; outline-offset: 2px; }
+.gb-home-about__cards svg {
+  width: 21px;
+  height: 21px;
+  margin-bottom: 6px;
+  fill: none;
+  stroke: #9a6014;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gb-home-about__cards h3 {
+  margin: 0 0 7px;
+  color: #714813;
+  font: 600 clamp(17px, 1.5vw, 21px)/1.08 "Cormorant Garamond", serif;
+}
+.gb-home-about__cards p {
+  margin: 0;
+  color: #4b4540;
+  font-size: 11px;
+  line-height: 1.45;
+}
+@media (min-width: 820px) {
+  .gb-home-about__layout { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); gap: 24px; }
+  .gb-home-about__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+}

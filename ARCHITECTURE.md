@@ -11,6 +11,12 @@ SEO Editor je univerzalni CMS pro male prezencni weby s durazem na:
 - spravu blogu, portfolia a temat
 - consent-aware tracking a GTM konfiguraci
 
+## Homepage O nás a štítky obsahu
+
+Motiv Golden Bash Diagonal vykresluje homepage blok `home_about_cards` mezi hero a portfoliem ve sdíleném `PageComposer` pro živý web i publish. Barvy a grid patří do motivu. Migrace 135 doplňuje obsah pro referenční web a Demo seed ji umí spustit pro explicitní web. Sekce používá existující kotvu `#sluzby`.
+
+Migrace 134 přidává sloupec `tags` do `blog_posts`, `portfolio_entries` a `media`. `NULL` označuje položku před prvním přiřazením a JSON pole `[]` představuje výslovně vyprázdněný seznam. Editor štítků je samostatný formulář chráněný relací a CSRF. S autorizovaným API sdílí validaci a transakční přepis seznamu. Štítky se mění přímo v DB, samostatně od uložení článku či média.
+
 ## Stack
 
 - PHP 8+
