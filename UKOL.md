@@ -10,7 +10,7 @@ Doporuceny model: Sol - Úkol propojuje databázovou migraci, administraci, API 
 - [x] Ověřit nový serverový blok O nás na desktopu i mobilu.
 - [x] Ověřit správu v administraci a autentizované API.
 - [x] Připravit SQL a ověřit jeho opakovatelnost.
-- [-] Nasadit na staging a ověřit skutečný výstup.
+- [x] Nasadit na staging a ověřit skutečný výstup.
 
 ## Poznamky
 
@@ -19,6 +19,13 @@ Doporuceny model: Sol - Úkol propojuje databázovou migraci, administraci, API 
 - Migrace 135 ukládá čtyřkartový blok pro Golden Bash Diagonal. Živý render a publish používají stejný výstup.
 - MariaDB upgrade prošel pro všech 137 migrací. Izolovaná kopie potvrdila rozsah webu, štítky pro všechny tři typy a opakovatelný backfill. Lokální HTTP ověřilo API i CSRF editoru. Chrome ověřil rozložení 1366 a 390 px.
 - Uživatel potvrdil zálohu stagingové DB. Ověřený stagingový token je dostupný v lokální konfiguraci.
+- Staging Actions 47139855519 nasadil d4cf17c. Údržba aplikovala migrace 134 a 135 a dokončila úplnou publikaci.
+- Na stagingu prošlo deset veřejných a přihlašovacích cest, vizuální kontrola O nás na 1366 a 390 px, ochrana API klíčem a přesměrování editoru na přihlášení. Autorizovaný zápis a opakovaný SQL backfill ověřeny na lokální kopii.
+- Wiki UPDATE: datový model a API v dossieru SEO Editoru, commit b9685bf.
+
+## Vysledek
+
+O nás a štítkování jsou nasazené na stagingu. SQL pro existující obsah je připravené k samostatnému spuštění pro zvolený web. Kontrakt je popsaný v API.md, ARCHITECTURE.md a README.md.
 
 ---
 
