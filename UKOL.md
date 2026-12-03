@@ -1,3 +1,22 @@
+# UKOL: Párové a zásnubní štítky na stagingu
+
+Datum: 2026-12-03
+Zadani: Doloženým fotografickým pracím přidat štítky, ověřit filtry a navrhnout pět dalších názvů.
+Doporuceny model: Terra - Jde o výběr podle podkladů a malou stagingovou migraci.
+
+## Kroky
+
+- [x] Projít publikované práce a výchozí počty.
+- [x] Připravit přesné a opakovatelné doplnění štítků.
+- [-] Spustit migraci a ověřit počty a původní štítky.
+
+## Poznamky
+
+- Staging má 37 prací. Třináct svatebních fotogalerií obsahuje doložené párové portréty. Nebyla nalezena potvrzená zásnubní galerie.
+- Migrace 137 přidává Páry jen ke 13 ověřeným slugům v transakci. Lokální MariaDB potvrdila zachování původních hodnot, opakovatelnost a omezení na staging a vybraný web. Upgrade všech 139 migrací prošel.
+
+---
+
 # UKOL: Skrytí filtru Dron
 
 Datum: 2026-12-03

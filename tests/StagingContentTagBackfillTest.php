@@ -26,7 +26,8 @@ try {
     $pdo->exec('CREATE TABLE sites (id INT PRIMARY KEY)');
     $pdo->exec('CREATE TABLE blog_posts (id INT PRIMARY KEY, site_id INT, slug VARCHAR(100), tags JSON)');
     $pdo->exec('CREATE TABLE portfolio_entries (
-        id INT PRIMARY KEY, site_id INT, slug VARCHAR(100), content_type VARCHAR(16), tags JSON
+        id INT PRIMARY KEY, site_id INT, slug VARCHAR(100), content_type VARCHAR(16), tags JSON,
+        status VARCHAR(16) NOT NULL DEFAULT "published"
     )');
     $pdo->exec('CREATE TABLE media (id INT PRIMARY KEY, site_id INT, original_filename VARCHAR(100), mime_type VARCHAR(100), tags JSON)');
     $pdo->exec('CREATE TABLE blog_media (media_id INT, blog_post_id INT)');
@@ -34,7 +35,8 @@ try {
     $pdo->exec('INSERT INTO sites VALUES (2), (3)');
     $pdo->exec("INSERT INTO blog_posts VALUES
         (1, 2, 'jak-vybrat-misto-na-foceni', NULL), (2, 2, 'already-cleared', '[]'), (3, 3, 'other-site', NULL)");
-    $pdo->exec("INSERT INTO portfolio_entries VALUES (1, 2, 'kamila-a-matej', 'photo', NULL)");
+    $pdo->exec("INSERT INTO portfolio_entries (id, site_id, slug, content_type, tags) VALUES
+        (1, 2, 'kamila-a-matej', 'photo', NULL)");
     $pdo->exec("INSERT INTO media VALUES (1, 2, 'weare5.jpg', 'image/jpeg', NULL)");
 
     $_ENV['DB_NAME'] = $name;
@@ -64,6 +66,35 @@ try {
         throw new RuntimeException('Repeat changed existing, cleared or unrelated tags.');
     }
     echo "PASS: staging-only backfill, counts, saved labels, explicit empty lists and repeatability.\n";
+
+    $couples = '137_tag_staging_wedding_couple_galleries.sql';
+    $_ENV['APP_URL'] = 'https://rbvideosphotos.cz';
+    if ($service->apply($couples) !== 'skipped-outside-staging') {
+        throw new RuntimeException('Couple tag migration must skip outside staging.');
+    }
+
+    $insert = $pdo->prepare('INSERT INTO portfolio_entries (id, site_id, slug, content_type, tags) VALUES (?, ?, ?, ?, ?)');
+    $reviewed = [
+        'aneta-a-martin', 'lenka-a-lukas', 'marie-a-miroslav', 'martina-a-jaroslav',
+        'simona-a-michal', 'lubos-a-iva', 'lucie-a-jarek', 'svatba-obilne-pole',
+        'svatba-cihlova-zed', 'svatba-lesni-kour', 'svatba-auta-doprovod', 'svatba-priprava-a-detail',
+    ];
+    foreach ($reviewed as $index => $slug) {
+        $insert->execute([$index + 2, 2, $slug, 'photo', $index === 0 ? '["páry","Svatba"]' : '["Svatba"]']);
+    }
+    $insert->execute([20, 2, 'svatebni-klip', 'video', '["Svatba"]']);
+    $insert->execute([21, 3, 'kamila-a-matej', 'photo', '["Svatba"]']);
+    $_ENV['APP_URL'] = 'https://staging.rbvideosphotos.cz';
+    $report = json_decode($service->apply($couples), true, 512, JSON_THROW_ON_ERROR);
+    $rerun = json_decode($service->apply($couples), true, 512, JSON_THROW_ON_ERROR);
+    $tagLists = $pdo->query('SELECT id, tags FROM portfolio_entries')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $read = static fn(int $id): array => json_decode($tagLists[$id], true, 32, JSON_THROW_ON_ERROR);
+    if ($report['reviewed_galleries'] !== 13 || count($report['updated_slugs']) !== 12
+        || $rerun['updated_slugs'] !== [] || $read(1) !== ['Svatba', 'Fotografie', 'Páry']
+        || $read(2) !== ['páry', 'Svatba'] || $read(20) !== ['Svatba'] || $read(21) !== ['Svatba']) {
+        throw new RuntimeException('Couple tag migration failed to preserve the existing lists and scope.');
+    }
+    echo "PASS: stage-only couple portraits, exact additive update and repeatability.\n";
 } finally {
     $pdo->exec("DROP DATABASE `$name`");
 }
