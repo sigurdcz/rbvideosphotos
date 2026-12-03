@@ -8,11 +8,16 @@ Doporuceny model: Terra - Změna propojuje kategorie homepage a ohraničenou dat
 
 - [x] Ověřit podklady a určit galerii s doloženým ateliérem.
 - [x] Upravit šest filtrů a přidat štítek ke studiové galerii.
-- [-] Nasadit na staging a ověřit počty a rozložení.
+- [x] Nasadit na staging a ověřit počty a rozložení.
 
 ## Poznamky
 
 - Zvolená varianta ponechává Páry, přidává Rodinné focení a Ateliéry. Svatby počítají jen fotografie se štítkem Svatba. Ateliéry byly doložené u vánoční galerie rodiny. Klientské tematické štítky zůstávají v datech. Cílené testy a upgrade 141 migrací prošly.
+- Run 47213338424 nasadil 460cef3, migrace 139 přidala právě jeden štítek a úplný publish prošel. Porovnání 37 prací zachovalo všechny ostatní štítky. Chrome 390 px ověřil kliknutí na každý filtr, šest tlačítek ve dvou sloupcích a členství zobrazených prací.
+
+## Vysledek
+
+Všechny příběhy 37, Svatby 13, Páry 13, Svatební klipy 13, Rodinné focení 3 a Ateliéry 1. Mobilní snímek je `artifacts/nase-prace-filtry-klient-mobil.png`.
 
 ---
 
