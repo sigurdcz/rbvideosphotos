@@ -520,6 +520,7 @@
             return;
           }
           image.classList.toggle('gb-showcase__image--youtube', source.endsWith('/hqdefault.jpg'));
+          image.dataset.hdReady = highResolution ? '1' : '0';
           image.removeAttribute('srcset');
           image.removeAttribute('sizes');
           image.src = source;
