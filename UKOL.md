@@ -1,3 +1,22 @@
+# UKOL: Přechody a ostřejší velký náhled Naše práce
+
+Datum: 2026-12-03
+Zadani: Přidat jemné prolnutí, zvýraznit šipky a zobrazovat kvalitnější hlavní fotografii či náhled videa.
+Doporuceny model: Terra - Změna propojuje jen náhledy a ovládání jednoho motivu.
+
+## Kroky
+
+- [x] Ověřit současné varianty obrázků a nejnovější klip.
+- [x] Doplnit přechody, rámečky a výběr média.
+- [-] Nasadit na staging a prověřit kvalitu, přepínání a mobil.
+
+## Poznamky
+
+- Stagingový YouTube náhled hqdefault má 480 px. Maxresdefault nejnovější práce je dostupný. Rubrika: animace 35, navigační tlačítka 20, obraz 35, runtime 10. Výchozí stav 49/100.
+- Profil pro velký náhled vybírá variantu large a JS ověřuje dostupnost HD náhledu YouTube. Přechody používají 105–180 ms a zohledňují omezený pohyb i rychlé opakované přepnutí. Cílené lokální testy prošly.
+
+---
+
 # UKOL: Tematické štítky fotogalerií
 
 Datum: 2026-12-03

@@ -463,6 +463,7 @@
       };
     });
     var image = layout.querySelector('[data-work-image]');
+    var copy = layout.querySelector('.gb-showcase__copy');
     var badge = layout.querySelector('[data-work-badge]');
     var title = layout.querySelector('[data-work-title]');
     var description = layout.querySelector('[data-work-description]');
@@ -478,6 +479,59 @@
     var matches = rows;
     var feature = rows[0];
     var collator = new Intl.Collator('cs');
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var animations = new WeakMap();
+    var previewRevision = 0;
+
+    function reveal(node, frames, duration, fill) {
+      if (reducedMotion.matches || !node.animate) return;
+      var previous = animations.get(node);
+      if (previous) previous.cancel();
+      animations.set(node, node.animate(frames, { duration: duration, easing: 'ease-out', fill: fill || 'none' }));
+    }
+
+    function loadPreview(row, upgrading) {
+      var data = row.node.dataset;
+      var revision = ++previewRevision;
+      if (!upgrading) {
+        if (data.image && !image.hidden && !reducedMotion.matches) {
+          reveal(image, [{ opacity: 1 }, { opacity: .18 }], 105, 'forwards');
+        } else {
+          image.hidden = true;
+        }
+      }
+      if (!data.image) return;
+
+      function load(source, highResolution) {
+        var candidate = new Image();
+        function tryStandard() {
+          if (revision !== previewRevision || !highResolution) return;
+          if (!upgrading) load(data.image, false);
+        }
+        candidate.onerror = function () {
+          if (revision !== previewRevision) return;
+          if (highResolution) tryStandard();
+          else image.hidden = true;
+        };
+        candidate.onload = function () {
+          if (revision !== previewRevision) return;
+          if (highResolution && candidate.naturalWidth < 720) {
+            tryStandard();
+            return;
+          }
+          image.classList.toggle('gb-showcase__image--youtube', source.endsWith('/hqdefault.jpg'));
+          image.removeAttribute('srcset');
+          image.removeAttribute('sizes');
+          image.src = source;
+          image.style.objectPosition = data.imagePosition;
+          image.hidden = false;
+          reveal(image, [{ opacity: .46 }, { opacity: 1 }], 180);
+        };
+        candidate.src = source;
+      }
+
+      load(data.hdPoster || data.image, Boolean(data.hdPoster));
+    }
 
     function render() {
       var current = matches[selected];
@@ -491,19 +545,15 @@
 
       if (current !== feature) {
         var data = current.node.dataset;
-        image.hidden = !data.image;
-        image.classList.toggle('gb-showcase__image--youtube', data.image.endsWith('/hqdefault.jpg'));
-        image.removeAttribute('srcset');
-        image.removeAttribute('sizes');
-        if (data.image) image.src = data.image;
-        else image.removeAttribute('src');
-        image.style.objectPosition = data.imagePosition;
         badge.hidden = !data.badge;
         badge.textContent = data.badge;
         title.textContent = current.title;
         description.textContent = current.description;
         detail.href = current.link.getAttribute('href');
         feature = current;
+        loadPreview(current, false);
+        reveal(copy, [{ opacity: .62, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 160);
+        reveal(list, [{ opacity: .74 }, { opacity: 1 }], 155);
       }
       position.textContent = String(selected + 1).padStart(2, '0') + ' / ' + String(matches.length).padStart(2, '0');
       prev.disabled = next.disabled = matches.length < 2;
@@ -557,6 +607,15 @@
     });
     showcase.dataset.ready = '1';
     render();
+    var initial = feature;
+    if (initial.node.dataset.hdPoster) {
+      var observer = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        observer.disconnect();
+        if (feature === initial && previewRevision === 0) loadPreview(initial, true);
+      }, { rootMargin: '240px' });
+      observer.observe(layout);
+    }
   }
 
   if (services && !services.hasAttribute('data-home-about-cards')) {

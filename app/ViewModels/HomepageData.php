@@ -159,7 +159,7 @@ final class HomepageData
         ];
     }
 
-    public static function portfolioStory(array $entry, string $thumb, string $image, bool $hasHero): array
+    public static function portfolioStory(array $entry, string $thumb, string $image, bool $hasHero, string $hdPoster = ''): array
     {
         $summary = trim((string)($entry['meta_description'] ?? ''));
         $caption = PortfolioCaptionFormatter::fromHtml($summary !== '' ? $summary : (string)$entry['description'], 150);
@@ -179,6 +179,7 @@ final class HomepageData
             'badge' => $primary !== null ? $tags[array_search($primary, $tagKeys, true)] : ($tags[0] ?? ''),
             'thumb' => $thumb,
             'image' => $image,
+            'hdPoster' => $hdPoster,
             'thumbPosition' => ArticleVisual::focusX($entry, 'thumbnail') . '% ' . ArticleVisual::focusY($entry, 'thumbnail') . '%',
             'imagePosition' => ArticleVisual::focusX($entry, $surface) . '% ' . ArticleVisual::focusY($entry, $surface) . '%',
         ];

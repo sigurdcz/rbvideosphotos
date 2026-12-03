@@ -50,7 +50,7 @@ foreach (array_slice(array_keys($themeCounts), 0, 2) as $theme) {
     <div class="gb-showcase__layout" data-work-layout>
       <article class="gb-showcase__feature">
         <img class="gb-showcase__image<?= str_ends_with($featured['image'], '/hqdefault.jpg') ? ' gb-showcase__image--youtube' : '' ?>" data-work-image<?= $featured['image'] !== '' ? ' src="' . $this->e($featured['image']) . '"' : ' hidden' ?>
-             style="object-position:<?= $this->e($featured['imagePosition']) ?>" alt="" loading="lazy">
+             style="object-position:<?= $this->e($featured['imagePosition']) ?>" alt="" loading="lazy" data-responsive-profile="homepage-showcase">
         <div class="gb-showcase__copy">
           <span class="gb-showcase__badge" data-work-badge<?= $featured['badge'] === '' ? ' hidden' : '' ?>><?= $this->e($featured['badge']) ?></span>
           <h3 data-work-title><?= $this->e($featured['title']) ?></h3>
@@ -68,6 +68,7 @@ foreach (array_slice(array_keys($themeCounts), 0, 2) as $theme) {
           <li data-work-item<?= $index === 0 || $index > 4 ? ' hidden' : '' ?>
               data-tags="<?= $this->e($json($story['tags'])) ?>" data-date="<?= $this->e($story['publishedAt']) ?>"
               data-image="<?= $this->e($story['image']) ?>" data-image-position="<?= $this->e($story['imagePosition']) ?>"
+              data-hd-poster="<?= $this->e($story['hdPoster']) ?>"
               data-badge="<?= $this->e($story['badge']) ?>">
             <a href="<?= $this->e($story['href']) ?>" class="gb-showcase__row">
               <span class="gb-showcase__thumb"><?php if ($story['thumb'] !== ''): ?><img src="<?= $this->e($story['thumb']) ?>" style="object-position:<?= $this->e($story['thumbPosition']) ?>" alt="" loading="lazy"><?php endif; ?></span>

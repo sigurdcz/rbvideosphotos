@@ -423,12 +423,22 @@ class HomepageContentService
         $stories = [];
         foreach ($this->portfolio->allPublished($siteId) as $entry) {
             $videoThumb = PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''));
-            $cover = $this->portfolio->getMedia((int)$entry['id'])[0] ?? null;
-            $thumb = ArticleVisual::url(ArticleVisual::media($entry, 'thumbnail'));
-            $hero = ArticleVisual::url(ArticleVisual::media($entry, 'hero'));
+            $cover = $this->portfolio->getMedia((int)$entry['id'], 1)[0] ?? null;
+            $thumbnail = ArticleVisual::media($entry, 'thumbnail');
+            $heroMedia = ArticleVisual::media($entry, 'hero');
+            $thumb = ArticleVisual::url($thumbnail);
+            $hero = ArticleVisual::previewUrl($heroMedia);
             $coverUrl = ArticleVisual::url($cover);
-            $thumb = $thumb ?: ($videoThumb ?: ($coverUrl ?: $hero));
-            $stories[] = HomepageData::portfolioStory($entry, $thumb, $hero ?: $thumb, $hero !== '');
+            $usesVideoPoster = $hero === '' && $thumb === '' && $videoThumb !== '';
+            $display = $hero ?: (ArticleVisual::previewUrl($thumbnail) ?: ($videoThumb ?: ArticleVisual::previewUrl($cover)));
+            $hdPoster = $usesVideoPoster ? str_replace('/hqdefault.jpg', '/maxresdefault.jpg', $videoThumb) : '';
+            $stories[] = HomepageData::portfolioStory(
+                $entry,
+                $thumb ?: ($videoThumb ?: ($coverUrl ?: ArticleVisual::url($heroMedia))),
+                $display,
+                $hero !== '',
+                $hdPoster
+            );
         }
         usort($stories, static fn(array $a, array $b): int => strcmp($b['publishedAt'], $a['publishedAt']));
 

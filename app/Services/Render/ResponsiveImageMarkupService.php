@@ -61,13 +61,15 @@ final class ResponsiveImageMarkupService
                     foreach ($responsive as $width => $url) {
                         $parts[] = htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ' ' . $width . 'w';
                     }
-                    $sizes = ($isHero || $responsiveProfile === 'homepage-hero')
+                    $sizes = $responsiveProfile === 'homepage-showcase'
+                        ? '(max-width: 899px) calc(100vw - 36px), min(100vw, 1280px)'
+                        : (($isHero || $responsiveProfile === 'homepage-hero')
                         ? '(max-width: 700px) calc(100vw - 32px), 62vw'
                         : ($isLogo
                             ? '(max-width: 720px) 120px, 160px'
                             : ($responsiveProfile === 'homepage-card'
                                 ? '(max-width: 700px) calc(100vw - 36px), (max-width: 1050px) calc((100vw - 64px) / 2), 20vw'
-                                : '(max-width: 720px) 100vw, 50vw'));
+                                : '(max-width: 720px) 100vw, 50vw')));
                     $attrs .= ' srcset="' . implode(', ', $parts) . '" sizes="' . $sizes . '"';
 
                     if ($formats === ['small', 'medium']) {

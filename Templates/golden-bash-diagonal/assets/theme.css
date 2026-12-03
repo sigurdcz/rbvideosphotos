@@ -3657,7 +3657,11 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
   stroke-linejoin: round;
 }
 .gb-showcase__arrow svg { width: 14px; height: 14px; }
-.gb-showcase__navigation button:hover { background: #ffffff24; }
+.gb-showcase__navigation button {
+  background: #221d16a6;
+  box-shadow: 0 2px 7px #0008, inset 0 0 0 1px #ffffff18;
+}
+.gb-showcase__navigation button:hover { background: #524936; }
 .gb-showcase__navigation button:disabled { opacity: .48; cursor: default; }
 .gb-showcase__list {
   display: grid;

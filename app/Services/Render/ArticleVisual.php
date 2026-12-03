@@ -45,4 +45,9 @@ final class ArticleVisual
 
         return MediaUrlResolver::publicMediaUrl($path);
     }
+
+    public static function previewUrl(?array $media): string
+    {
+        return MediaUrlResolver::publicMediaUrl((string)($media['large_path'] ?? $media['storage_path'] ?? $media['medium_path'] ?? ''));
+    }
 }
