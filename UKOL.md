@@ -8,13 +8,18 @@ Doporuceny model: Sol - Úkol zahrnuje zápis do stagingové databáze a ověře
 
 - [x] Najít zabezpečený vstup pro stagingový zápis a ověřit dostupnost obou snímků.
 - [x] Připravit a ověřit omezené spuštění SQL skriptu přes migrátor.
-- [-] Spustit migraci a zkontrolovat počty i ukázky uložených štítků.
+- [x] Spustit migraci a zkontrolovat počty i ukázky uložených štítků.
 - [x] Sestavit srovnání výřezů sekce O nás.
 
 ## Poznamky
 
 - Záloha stagingové DB a přístup k migrační údržbě byly potvrzeny ve stejné relaci.
 - Migrace 136 volá původní SQL jen při stagingovém APP_URL. Izolovaná MariaDB potvrdila všechny tři počty, zachování prázdného seznamu a jiného webu i nulový druhý průchod. Upgrade 138 migrací prošel.
+- Staging Actions 47141890659 nasadil 137db0e. Migrace 136 oštítkovala na webu ID 1 všech 17 blogových článků, 37 položek portfolia a 186 médií. Ověřená data zahrnují Focení/Tipy, Svatba/Fotografie a O nás/Tým.
+
+## Vysledek
+
+Staging obsahuje 240 oštítkovaných položek. Srovnávací snímek zachycuje samotnou sekci O nás v referenci a v nasazené desktopové verzi.
 
 ---
 
