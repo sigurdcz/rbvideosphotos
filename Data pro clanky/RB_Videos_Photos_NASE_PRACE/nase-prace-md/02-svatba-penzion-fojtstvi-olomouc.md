@@ -89,7 +89,7 @@ Starší architektura dává fotografiím texturu, kterou v moderním hotelu ča
 
 ## Výhoda svatby na jednom místě
 
-Když jsou přípravy, obřad, hostina i večerní program blízko sebe, svatební harmonogram může dýchat. Nemusíme pár odvádět na dlouhé focení právě ve chvíli, kdy se hosté dobře baví. Portréty rozdělíme do několika kratších bloků: pár minut po obřadu, několik záběrů v měkčím odpoledním světle a případně krátký večerní blok.
+V Penzionu Fojtství plánujeme portréty v krátkých blocích. Fotíme pár minut po obřadu a znovu v odpoledním světle. Podle harmonogramu můžeme přidat i pár večerních záběrů.
 
 Ve fotografiích hledáme vedle „velkých“ okamžiků i vztahy mezi lidmi. U videa pracujeme se zvukem slibu, proslovů a reakcí hostů. Právě zvuk často vrací vzpomínku stejně silně jako obraz.
 

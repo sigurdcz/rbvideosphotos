@@ -677,14 +677,8 @@
   if (portfolio) {
     var showcase = portfolio.querySelector('[data-work-showcase]');
     if (!showcase) portfolio.classList.add('gb-portfolio', 'gb-portfolio-mosaic');
-    var portfolioTitle = portfolio.querySelector('.section-title');
-    var portfolioIntro = portfolio.querySelector('.section-intro');
-    if (portfolioIntro) portfolioIntro.textContent = showcase
-      ? 'Nahlédněte do skutečných příběhů,\u00a0které jsme měli tu čest zachytit. Každý je jedinečný a právě v té rozmanitosti nacházíme inspiraci.'
-      : 'Každý okamžik má svůj příběh. Prohlédněte si výběr projektů,\u00a0kde světlo,\u00a0emoce a detail tvoří nezapomenutelné vzpomínky.';
     var portfolioAction = portfolio.querySelector('.hp-section-cta a');
-    if (portfolioAction) portfolioAction.textContent = showcase ? 'Zobrazit všechny příběhy  →' : 'Zobrazit všechny práce  →';
-    if (portfolioTitle) portfolioTitle.innerHTML = 'Příběhy, <em>které inspirují</em>';
+    if (portfolioAction) portfolioAction.textContent = 'Zobrazit všechny práce  →';
     if (showcase) initPortfolioShowcase(showcase);
     else initHomepagePortfolioLoadMore(portfolio);
   }
