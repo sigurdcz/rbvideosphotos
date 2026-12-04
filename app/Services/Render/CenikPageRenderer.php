@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Render;
 
 use App\Core\Logger;
+use App\Repositories\PortfolioRepository;
 use App\View\ViewFactory;
 use App\ViewModels\CenikPageData;
 
@@ -45,6 +46,7 @@ final class CenikPageRenderer
             $offer = ViewFactory::forTheme($themeKey)->render('partials/service-package-offer', [
                 'package' => $package,
                 'contactUrl' => $contactUrl,
+                'introArticle' => (new PortfolioRepository())->firstPublishedIntroArticle($siteId),
             ]);
         }
         $updated = preg_replace_callback(

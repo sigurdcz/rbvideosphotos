@@ -886,7 +886,7 @@ Opakovany marketingovy obsah patri do `shared_sections` (`site_id`, stabilni `se
 
 Příznak `portfolio_entries.is_intro_article` přesune publikovanou práci před přehled galerií a klipů na homepage a na /nase-prace. Stejná URL otevře článek. Live detail i samostatný export při tomto příznaku vynechají přehrávač a VideoObject. Zdrojové video zůstává u záznamu pro editory.
 
-Volitelný blok `service_package_id` zapíná nabídku balíčku na detailu služby. Live i publish použijí jméno, cenu, jednotku a rozsah z publikovaného ceníku daného webu. `/kontakt?balicek=…` předá formuláři ID a server při odeslání načte jméno a cenu z téhož zdroje. Přímý vstup do ceníku začíná na vrchu stránky.
+Volitelný blok `service_package_id` zapíná nabídku balíčku na detailu služby. Live i publish použijí jméno, cenu, jednotku a rozsah z publikovaného ceníku daného webu. Odkaz na ukázku míří na první zveřejněný úvodní článek v portfoliu, pokud existuje. `/kontakt?balicek=…` předá formuláři ID a server při odeslání načte jméno a cenu z téhož zdroje. Přímý vstup do ceníku začíná na vrchu stránky.
 
 Kontaktní adresa se bere z `contact_info`. Volitelný blok `registered_office` na kontaktu obsahuje na prvním řádku IČO a na dalších jméno a sídlo. Vykreslí se jen při shodě s IČO webu. Stránka s explicitním `LocalBusiness` publikuje právě jeden firemní uzel. Canonical homepage používá název webu a PSČ je uloženo v samostatném poli strukturované adresy.
 

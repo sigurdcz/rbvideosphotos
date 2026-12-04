@@ -31,6 +31,17 @@ class PortfolioRepository
         return $stmt->fetchAll();
     }
 
+    public function firstPublishedIntroArticle(int $siteId): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT slug, title FROM portfolio_entries
+             WHERE site_id = ? AND status = 'published' AND is_intro_article = 1
+             ORDER BY (sort_order = 0) ASC, sort_order ASC, id ASC LIMIT 1"
+        );
+        $stmt->execute([$siteId]);
+        return $stmt->fetch() ?: null;
+    }
+
     public function findById(int $id): ?array
     {
         $stmt = $this->db->prepare('SELECT * FROM portfolio_entries WHERE id = ? LIMIT 1');
