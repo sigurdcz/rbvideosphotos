@@ -2089,9 +2089,9 @@ body.theme-golden-bash .gb-faq-tags{display:flex;flex-wrap:wrap;gap:8px}
 body.theme-golden-bash .gb-faq-tags span,body.theme-golden-bash .gb-faq-item__label{display:inline-flex;align-items:center;min-height:27px;padding:0 11px;border:1px solid #d9af69;border-radius:999px;background:#fffaf2;color:#975e0c!important;font:700 10px/1 Montserrat,sans-serif!important;letter-spacing:.1em;text-transform:uppercase}
 body.theme-golden-bash .gb-faq-listing .faq-list{gap:12px!important}
 body.theme-golden-bash .gb-faq-listing .faq-item{position:relative;padding:18px 24px!important;border:1px solid #dfd0bd!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 28px rgba(80,52,24,.055)!important;color:#211a16!important}
-body.theme-golden-bash .gb-faq-listing .gb-faq-item__label{min-height:22px;padding:0 8px;margin-bottom:8px;border-color:#ead8ba;background:#fffdf9;font-size:10px!important}
+body.theme-golden-bash .gb-faq-listing .gb-faq-item__label{justify-content:center;justify-self:start;min-height:22px;padding:0 8px;border-color:#ead8ba;background:#fffdf9;font-size:10px!important;text-align:center;white-space:nowrap}
 body.theme-golden-bash .gb-faq-listing .faq-q{min-height:40px!important;padding:0 46px 0 0!important;color:#211a16!important;font:600 20px/1.25 "Cormorant Garamond",serif!important}
-body.theme-golden-bash .gb-faq-listing .faq-q::after{position:absolute;right:0;color:#b67210!important}
+body.theme-golden-bash .gb-faq-listing .faq-q::after{position:absolute;top:50%;right:0;transform:translateY(-50%);color:#b67210!important}
 body.theme-golden-bash .gb-faq-listing .faq-a{padding:13px 0 4px!important;border-top:1px solid #eee2d2;color:#5f554c!important;font:400 12px/1.75 Montserrat,sans-serif!important}
 body.theme-golden-bash .gb-faq-listing .faq-item[open]{border-color:#c9933c!important;box-shadow:0 14px 34px rgba(126,79,18,.10)!important}
 @media(max-width:700px){
@@ -3154,9 +3154,12 @@ body.theme-golden-bash[data-cms-page-key="homepage"] .gb-portfolio-more__status{
 /* FAQ accordion: native <details> variant - answers stay readable without JS. */
 body.theme-golden-bash .gb-faq-listing .faq-q-wrap{list-style:none;cursor:pointer}
 body.theme-golden-bash .gb-faq-listing .faq-q-wrap::-webkit-details-marker{display:none}
-body.theme-golden-bash .gb-faq-listing .faq-q{display:block!important}
-body.theme-golden-bash .gb-faq-listing .gb-faq-item__label{display:inline-block}
-body.theme-golden-bash .gb-faq-listing .faq-item[open] .faq-q::after{transform:rotate(45deg)}
+body.theme-golden-bash .gb-faq-listing .faq-q{position:relative;display:grid!important;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px}
+body.theme-golden-bash .gb-faq-listing .faq-q>span:nth-child(2){overflow-wrap:anywhere}
+body.theme-golden-bash .gb-faq-listing .faq-item[open] .faq-q::after{transform:translateY(-50%) rotate(45deg)}
+@media(max-width:700px){
+  body.theme-golden-bash .gb-faq-listing .faq-q{grid-template-columns:minmax(0,1fr);gap:8px}
+}
 
 /* Homepage video contract: height-fit at every breakpoint, anchored to the right edge.
    Keep this after legacy mobile centering rules. Vimeo dimensions come from metadata. */
