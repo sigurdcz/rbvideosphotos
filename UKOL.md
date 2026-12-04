@@ -7,7 +7,11 @@ Doporuceny model: Luna - Jde o drobnou úpravu jednoho filtru.
 ## Kroky
 
 - [x] Skrýt samostatný filtr a srovnat zbývající tlačítka.
-- [-] Ověřit a nasadit změnu na stagingu.
+- [x] Ověřit a nasadit změnu na stagingu.
+
+## Vysledek
+
+Staging 981fe79 a úplný publish prošly. Mobil 390 px má pět tlačítek ve mřížce 1 + 2 + 2. Studiová galerie si ponechává oba obsahové štítky a ve veřejném náhledu používá Rodinné focení.
 
 ---
 
