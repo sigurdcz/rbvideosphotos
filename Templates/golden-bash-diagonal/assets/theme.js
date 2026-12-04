@@ -471,7 +471,6 @@
     var position = layout.querySelector('[data-work-position]');
     var prev = layout.querySelector('[data-work-prev]');
     var next = layout.querySelector('[data-work-next]');
-    var more = showcase.querySelector('[data-work-more]');
     var empty = showcase.querySelector('[data-work-empty]');
     var filter = '';
     var pageSize = 5;
@@ -541,7 +540,6 @@
       rows.forEach(function (row) { row.node.hidden = !alternatives.includes(row); });
       layout.hidden = !current;
       empty.hidden = Boolean(current);
-      more.hidden = start + pageSize >= matches.length;
       if (!current) return;
 
       if (current !== feature) {
@@ -591,11 +589,6 @@
     next.addEventListener('click', function () {
       selected = (selected + 1) % matches.length;
       render();
-    });
-    more.addEventListener('click', function () {
-      selected = selected - selected % pageSize + pageSize;
-      render();
-      detail.focus();
     });
     rows.forEach(function (row) {
       row.link.addEventListener('click', function (event) {
