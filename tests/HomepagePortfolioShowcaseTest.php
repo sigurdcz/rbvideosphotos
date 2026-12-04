@@ -53,4 +53,18 @@ $check($xpath->evaluate('string(//*[@data-work-image]/@style)') === 'object-posi
 $check($xpath->evaluate('string(//*[@data-work-image]/@data-responsive-profile)') === 'homepage-showcase', 'Use the dedicated large image profile');
 $check(str_ends_with($xpath->evaluate('string((//*[@data-work-item])[1]/@data-hd-poster)'), '/maxresdefault.jpg'), 'Pass the optional video upgrade to the carousel');
 $check($xpath->evaluate('count(//*[@data-work-item and not(@hidden)])') === 2.0, 'Initial sidebar omits the featured story');
-echo "PASS: showcase data, counts, thumbnail links, and featured story markup.\n";
+
+$intro = HomepageData::portfolioStory([
+    'slug' => 'uvodni-clanek', 'title' => 'Úvodní článek', 'description' => 'Příběh svatby',
+    'is_intro_article' => 1, 'content_type' => 'video', 'tags' => '["Svatba","Svatební klip"]',
+], '/media/clanek.webp', '/media/clanek.webp', true);
+$html = ViewFactory::forTheme('golden-bash-diagonal')->render('partials/home-portfolio-showcase', [
+    'stories' => array_merge([$intro], $stories),
+]);
+$dom->loadHTML('<?xml encoding="UTF-8"><html><body>' . $html . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING);
+$xpath = new DOMXPath($dom);
+$check($xpath->evaluate('string(//*[@data-work-layout]//*[@data-work-detail]/@href)') === '/uvodni-clanek', 'Show the introductory article in the main panel');
+$check($xpath->evaluate('string(//*[@data-work-layout]//*[@data-work-detail-label])') === 'Přečíst příběh', 'Invite readers to open the article');
+$check($xpath->evaluate('count(//*[contains(@class,"portfolio-intro-article")])') === 0.0, 'Do not render a second introductory card');
+$check($intro['filterTags'] === ['svatba'] && $intro['badge'] === 'Článek', 'Show an introductory article without video labeling');
+echo "PASS: showcase data, counts, thumbnail links, and introductory article in the featured panel.\n";

@@ -426,13 +426,10 @@ class HomepageContentService
     private function buildPortfolioShowcase(int $siteId): string
     {
         $stories = [];
-        $introArticles = [];
         foreach ($this->portfolio->allPublished($siteId) as $entry) {
-            if (!empty($entry['is_intro_article'])) {
-                $introArticles[] = $entry;
-                continue;
-            }
-            $videoThumb = PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''));
+            $videoThumb = empty($entry['is_intro_article'])
+                ? PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''))
+                : '';
             $cover = $this->portfolio->getMedia((int)$entry['id'], 1)[0] ?? null;
             $thumbnail = ArticleVisual::media($entry, 'thumbnail');
             $heroMedia = ArticleVisual::media($entry, 'hero');
@@ -450,9 +447,11 @@ class HomepageContentService
                 $hdPoster
             );
         }
-        usort($stories, static fn(array $a, array $b): int => strcmp($b['publishedAt'], $a['publishedAt']));
+        usort($stories, static fn(array $a, array $b): int =>
+            ($b['isIntro'] <=> $a['isIntro']) ?: strcmp($b['publishedAt'], $a['publishedAt'])
+        );
 
-        return $this->renderHomePartial('home-portfolio-showcase', ['stories' => $stories, 'introArticles' => $introArticles]);
+        return $this->renderHomePartial('home-portfolio-showcase', ['stories' => $stories]);
     }
 
     /**

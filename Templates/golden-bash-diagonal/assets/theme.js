@@ -467,6 +467,7 @@
     var title = layout.querySelector('[data-work-title]');
     var description = layout.querySelector('[data-work-description]');
     var detail = layout.querySelector('[data-work-detail]');
+    var detailLabel = detail.querySelector('[data-work-detail-label]');
     var position = layout.querySelector('[data-work-position]');
     var prev = layout.querySelector('[data-work-prev]');
     var next = layout.querySelector('[data-work-next]');
@@ -548,6 +549,7 @@
         title.textContent = current.title;
         description.textContent = current.description;
         detail.href = current.link.getAttribute('href');
+        detailLabel.textContent = data.article ? 'Přečíst příběh' : 'Zobrazit celý příběh';
         feature = current;
         loadPreview(current, false);
         reveal(copy, [{ opacity: .62, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 160);

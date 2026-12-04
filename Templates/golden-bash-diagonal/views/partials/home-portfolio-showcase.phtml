@@ -11,7 +11,6 @@ $filters = [
 $uniqueTags = array_map('array_unique', array_column($stories, 'filterTags'));
 $counts = array_count_values(array_merge([], ...$uniqueTags));
 ?>
-<?= $this->partial('partials/portfolio-intro-articles', ['articles' => $introArticles ?? [], 'headingLevel' => 3]) ?>
 <div class="gb-showcase" data-work-showcase>
   <div class="gb-showcase__toolbar">
     <div class="gb-showcase__filters" role="group" aria-label="Filtrovat příběhy podle štítku">
@@ -40,7 +39,7 @@ $counts = array_count_values(array_merge([], ...$uniqueTags));
           <span class="gb-showcase__badge" data-work-badge<?= $featured['badge'] === '' ? ' hidden' : '' ?>><?= $this->e($featured['badge']) ?></span>
           <h3 data-work-title><?= $this->e($featured['title']) ?></h3>
           <p data-work-description><?= $this->e($featured['description']) ?></p>
-          <a data-work-detail class="gb-button" href="<?= $this->e($featured['href']) ?>">Zobrazit celý příběh <span aria-hidden="true">→</span></a>
+          <a data-work-detail class="gb-button" href="<?= $this->e($featured['href']) ?>"><span data-work-detail-label><?= !empty($featured['isIntro']) ? 'Přečíst příběh' : 'Zobrazit celý příběh' ?></span> <span aria-hidden="true">→</span></a>
         </div>
         <div class="gb-showcase__navigation">
           <span data-work-position aria-live="polite"></span>
@@ -50,7 +49,7 @@ $counts = array_count_values(array_merge([], ...$uniqueTags));
       </article>
       <ul class="gb-showcase__list" aria-label="Další příběhy">
         <?php foreach ($stories as $index => $story): ?>
-          <li data-work-item<?= $index === 0 || $index > 4 ? ' hidden' : '' ?>
+          <li data-work-item<?= !empty($story['isIntro']) ? ' data-article="1"' : '' ?><?= $index === 0 || $index > 4 ? ' hidden' : '' ?>
               data-tags="<?= $this->e($json($story['tags'])) ?>" data-filter-tags="<?= $this->e($json($story['filterTags'])) ?>" data-date="<?= $this->e($story['publishedAt']) ?>"
               data-image="<?= $this->e($story['image']) ?>" data-image-position="<?= $this->e($story['imagePosition']) ?>"
               data-hd-poster="<?= $this->e($story['hdPoster']) ?>"

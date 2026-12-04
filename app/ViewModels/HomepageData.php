@@ -163,23 +163,26 @@ final class HomepageData
     {
         $summary = trim((string)($entry['meta_description'] ?? ''));
         $caption = PortfolioCaptionFormatter::fromHtml($summary !== '' ? $summary : (string)$entry['description'], 150);
-        $tags = $entry['tags'] === null ? [] : json_decode($entry['tags'], true, 32, JSON_THROW_ON_ERROR);
+        $tags = !isset($entry['tags']) ? [] : json_decode($entry['tags'], true, 32, JSON_THROW_ON_ERROR);
         $tags = array_values(array_filter($tags, 'is_string'));
         $tagKeys = array_map(static fn(string $tag): string => mb_strtolower($tag, 'UTF-8'), $tags);
         $priority = ['dron', 'svatební klip', 'zásnuby', 'páry', 'svatba'];
         $primary = array_values(array_intersect($priority, $tagKeys))[0] ?? null;
         $surface = $hasHero ? 'hero' : 'thumbnail';
+        $isIntro = !empty($entry['is_intro_article']);
+        $isVideo = !$isIntro && ($entry['content_type'] ?? 'photo') === 'video';
 
         return [
             'href' => '/' . $entry['slug'],
             'title' => (string)$entry['title'],
             'description' => $caption['description'],
             'publishedAt' => (string)($entry['published_at'] ?? ''),
+            'isIntro' => $isIntro,
             'tags' => $tagKeys,
             'filterTags' => array_values(array_diff($tagKeys, [
-                ($entry['content_type'] ?? 'photo') === 'video' ? 'svatba' : 'svatební klip',
+                $isVideo ? 'svatba' : 'svatební klip',
             ])),
-            'badge' => $primary !== null ? $tags[array_search($primary, $tagKeys, true)] : ($tags[0] ?? ''),
+            'badge' => $isIntro ? 'Článek' : ($primary !== null ? $tags[array_search($primary, $tagKeys, true)] : ($tags[0] ?? '')),
             'thumb' => $thumb,
             'image' => $image,
             'hdPoster' => $hdPoster,
