@@ -1,3 +1,23 @@
+# UKOL: Produkční vydání sekcí O nás a Naše práce
+
+Datum: 2026-12-04
+Zadani: Připravit a ověřit vydání ze stagingu a po konkrétním schválení sloučit do master a ověřit produkci.
+Doporuceny model: Sol - Vydání kombinuje merge, data a ověření produkčního webu.
+
+## Kroky
+
+- [x] Porovnat větve a publikované práce obou prostředí.
+- [-] Ověřit migraci, která doplní schválené štítky i v produkci.
+- [ ] Předložit rozsah merge po ověření stagingu a získat souhlas a potvrzení zálohy.
+- [ ] Po souhlasu sloučit, ověřit deployment, migrace a výsledné filtry.
+
+## Poznamky
+
+- Produkce a staging mají shodnou množinu 37 slugů. Migrace 136–139 jsou stagingové a potřebují navazující vydávací migraci. Výchozí produkční revize je fb37c17.
+- Nová migrace 140 používá původní pravidla pouze pro RB staging a produkci. Lokální produkční zkouška, zachování existujících hodnot, opakovatelnost a průchod 142 migrací prošly.
+
+---
+
 # UKOL: Skrytí filtru Ateliéry
 
 Datum: 2026-12-03

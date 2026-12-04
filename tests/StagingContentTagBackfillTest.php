@@ -137,6 +137,39 @@ try {
         throw new RuntimeException('Studio tagging must append exactly one label.');
     }
     echo "PASS: verified gallery retains its family and photography tags after studio tagging.\n";
+
+    $release = '140_release_rb_content_tags.sql';
+    $stageReport = json_decode($service->apply($release), true, 512, JSON_THROW_ON_ERROR);
+    if ($stageReport['couples']['updated_slugs'] !== [] || $stageReport['themes']['updated_slugs'] !== []
+        || $stageReport['studio']['updated_slugs'] !== []) {
+        throw new RuntimeException('Release must preserve an already-tagged staging database.');
+    }
+
+    $pdo->exec('UPDATE portfolio_entries SET tags = NULL WHERE site_id = 2');
+    $pdo->exec('UPDATE blog_posts SET tags = NULL WHERE id = 1');
+    $pdo->exec('UPDATE media SET tags = NULL WHERE id = 1');
+    $pdo->prepare('UPDATE portfolio_entries SET tags = ? WHERE id = 1')
+        ->execute(['["Svatba","Fotografie","Redakční štítek"]']);
+    $_ENV['APP_URL'] = 'https://rbvideosphotos.cz';
+    $releaseReport = json_decode($service->apply($release), true, 512, JSON_THROW_ON_ERROR);
+    $repeat = json_decode($service->apply($release), true, 512, JSON_THROW_ON_ERROR);
+    $tagLists = $pdo->query('SELECT id, tags FROM portfolio_entries')->fetchAll(PDO::FETCH_KEY_PAIR);
+    $read = static fn(int $id): array => json_decode($tagLists[$id], true, 32, JSON_THROW_ON_ERROR);
+    if ($releaseReport['initial']['results']['blog_posts']['changed'] !== 1
+        || $releaseReport['initial']['results']['media']['changed'] !== 1
+        || count($releaseReport['couples']['updated_slugs']) !== 13
+        || count($releaseReport['themes']['updated_slugs']) !== 22
+        || $releaseReport['studio']['updated_slugs'] !== ['rodina-vanocni-studio']
+        || $read(1) !== ['Svatba', 'Fotografie', 'Redakční štítek', 'Páry', 'Focení v přírodě', 'Architektura']
+        || $read(21) !== ['Svatba'] || $repeat['themes']['updated_slugs'] !== []
+        || $repeat['initial']['results']['portfolio_entries']['changed'] !== 0) {
+        throw new RuntimeException('The production release must reproduce the verified additive policy.');
+    }
+    $_ENV['APP_URL'] = 'https://other.example.invalid';
+    if ($service->apply($release) !== 'skipped-outside-rb-environments') {
+        throw new RuntimeException('The release must skip other sites.');
+    }
+    echo "PASS: production release rehearsed, additive and repeatable, without touching another site.\n";
 } finally {
     $pdo->exec("DROP DATABASE `$name`");
 }
