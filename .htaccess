@@ -7,6 +7,10 @@ RewriteEngine On
   Require all denied
 </FilesMatch>
 
+# Legacy RB portfolio URL, already pointing to the canonical host.
+RewriteCond %{HTTP_HOST} ^(?:www\.)?((?:staging\.)?rbvideosphotos\.cz)$ [NC]
+RewriteRule ^reference/?$ https://%1/nase-prace [R=301,L,NE]
+
 # ==========================================================
 # SEO REDIRECT: HTTP/WWW -> HTTPS NON-WWW
 # Lokalni vyvoj na localhostu zustava na HTTP.
