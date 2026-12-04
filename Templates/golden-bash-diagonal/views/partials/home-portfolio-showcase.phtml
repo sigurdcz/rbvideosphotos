@@ -32,7 +32,7 @@ $counts = array_count_values(array_merge([], ...$uniqueTags));
   <p class="gb-showcase__empty" role="status" data-work-empty<?= $featured ? ' hidden' : '' ?>>Pro tento výběr zatím nemáme žádné příběhy.</p>
   <?php if ($featured): ?>
     <div class="gb-showcase__layout" data-work-layout>
-      <article class="gb-showcase__feature">
+      <article class="gb-showcase__feature"<?= !empty($featured['isIntro']) ? ' data-feature-article' : '' ?>>
         <img class="gb-showcase__image<?= str_ends_with($featured['image'], '/hqdefault.jpg') ? ' gb-showcase__image--youtube' : '' ?>" data-work-image<?= $featured['image'] !== '' ? ' src="' . $this->e($featured['image']) . '"' : ' hidden' ?>
              style="object-position:<?= $this->e($featured['imagePosition']) ?>" alt="" loading="lazy" data-responsive-profile="homepage-showcase">
         <div class="gb-showcase__copy">

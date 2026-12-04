@@ -462,6 +462,7 @@
       };
     });
     var image = layout.querySelector('[data-work-image]');
+    var featureCard = layout.querySelector('.gb-showcase__feature');
     var copy = layout.querySelector('.gb-showcase__copy');
     var badge = layout.querySelector('[data-work-badge]');
     var title = layout.querySelector('[data-work-title]');
@@ -549,6 +550,7 @@
         title.textContent = current.title;
         description.textContent = current.description;
         detail.href = current.link.getAttribute('href');
+        featureCard.toggleAttribute('data-feature-article', Boolean(data.article));
         detailLabel.textContent = data.article ? 'Přečíst příběh' : 'Zobrazit celý příběh';
         feature = current;
         loadPreview(current, false);
