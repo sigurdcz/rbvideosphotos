@@ -446,7 +446,180 @@
   var process = document.querySelector('#proces');
   var contact = document.querySelector('#kontakt');
 
-  if (services) {
+  function initPortfolioShowcase(showcase) {
+    var toolbar = showcase.querySelector('.gb-showcase__filters');
+    var filters = Array.from(toolbar.querySelectorAll('[data-work-filter]'));
+    var sort = showcase.querySelector('[data-work-sort]');
+    var layout = showcase.querySelector('[data-work-layout]');
+    if (!layout) return;
+    var list = layout.querySelector('.gb-showcase__list');
+    var rows = Array.from(list.querySelectorAll('[data-work-item]')).map(function (node) {
+      return {
+        node: node,
+        link: node.querySelector('a'),
+        title: node.querySelector('[data-work-item-title]').textContent,
+        description: node.querySelector('[data-work-item-description]').textContent,
+        tags: JSON.parse(node.dataset.filterTags)
+      };
+    });
+    var image = layout.querySelector('[data-work-image]');
+    var copy = layout.querySelector('.gb-showcase__copy');
+    var badge = layout.querySelector('[data-work-badge]');
+    var title = layout.querySelector('[data-work-title]');
+    var description = layout.querySelector('[data-work-description]');
+    var detail = layout.querySelector('[data-work-detail]');
+    var position = layout.querySelector('[data-work-position]');
+    var prev = layout.querySelector('[data-work-prev]');
+    var next = layout.querySelector('[data-work-next]');
+    var more = showcase.querySelector('[data-work-more]');
+    var empty = showcase.querySelector('[data-work-empty]');
+    var filter = '';
+    var pageSize = 5;
+    var selected = 0;
+    var matches = rows;
+    var feature = rows[0];
+    var collator = new Intl.Collator('cs');
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var animations = new WeakMap();
+    var previewRevision = 0;
+
+    function reveal(node, frames, duration, fill) {
+      if (reducedMotion.matches || !node.animate) return;
+      var previous = animations.get(node);
+      if (previous) previous.cancel();
+      animations.set(node, node.animate(frames, { duration: duration, easing: 'ease-out', fill: fill || 'none' }));
+    }
+
+    function loadPreview(row, upgrading) {
+      var data = row.node.dataset;
+      var revision = ++previewRevision;
+      if (!upgrading) {
+        if (data.image && !image.hidden && !reducedMotion.matches) {
+          reveal(image, [{ opacity: 1 }, { opacity: .18 }], 105, 'forwards');
+        } else {
+          image.hidden = true;
+        }
+      }
+      if (!data.image) return;
+
+      function load(source, highResolution) {
+        var candidate = new Image();
+        function tryStandard() {
+          if (revision !== previewRevision || !highResolution) return;
+          if (!upgrading) load(data.image, false);
+        }
+        candidate.onerror = function () {
+          if (revision !== previewRevision) return;
+          if (highResolution) tryStandard();
+          else image.hidden = true;
+        };
+        candidate.onload = function () {
+          if (revision !== previewRevision) return;
+          if (highResolution && candidate.naturalWidth < 720) {
+            tryStandard();
+            return;
+          }
+          image.classList.toggle('gb-showcase__image--youtube', source.endsWith('/hqdefault.jpg'));
+          image.dataset.hdReady = highResolution ? '1' : '0';
+          image.removeAttribute('srcset');
+          image.removeAttribute('sizes');
+          image.src = source;
+          image.style.objectPosition = data.imagePosition;
+          image.hidden = false;
+          reveal(image, [{ opacity: .46 }, { opacity: 1 }], 180);
+        };
+        candidate.src = source;
+      }
+
+      load(data.hdPoster || data.image, Boolean(data.hdPoster));
+    }
+
+    function render() {
+      var current = matches[selected];
+      var start = selected - selected % pageSize;
+      var alternatives = matches.slice(start, start + pageSize).filter(function (row) { return row !== current; });
+      rows.forEach(function (row) { row.node.hidden = !alternatives.includes(row); });
+      layout.hidden = !current;
+      empty.hidden = Boolean(current);
+      more.hidden = start + pageSize >= matches.length;
+      if (!current) return;
+
+      if (current !== feature) {
+        var data = current.node.dataset;
+        badge.hidden = !data.badge;
+        badge.textContent = data.badge;
+        title.textContent = current.title;
+        description.textContent = current.description;
+        detail.href = current.link.getAttribute('href');
+        feature = current;
+        loadPreview(current, false);
+        reveal(copy, [{ opacity: .62, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 160);
+        reveal(list, [{ opacity: .74 }, { opacity: 1 }], 155);
+      }
+      position.textContent = String(selected + 1).padStart(2, '0') + ' / ' + String(matches.length).padStart(2, '0');
+      prev.disabled = next.disabled = matches.length < 2;
+    }
+
+    function updateMatches() {
+      matches = rows.filter(function (row) { return !filter || row.tags.includes(filter); });
+      if (sort.value !== 'newest') {
+        matches.sort(function (a, b) {
+          if (sort.value === 'title') return collator.compare(a.title, b.title);
+          var first = a.node.dataset.date;
+          var second = b.node.dataset.date;
+          if (!first || !second) return Number(!first) - Number(!second);
+          return first.localeCompare(second);
+        });
+      }
+      matches.forEach(function (row) { list.appendChild(row.node); });
+      selected = 0;
+      render();
+    }
+
+    filters.forEach(function (button) {
+      button.addEventListener('click', function () {
+        filter = button.dataset.workFilter;
+        filters.forEach(function (option) { option.setAttribute('aria-pressed', String(option === button)); });
+        updateMatches();
+      });
+    });
+    sort.addEventListener('change', updateMatches);
+    prev.addEventListener('click', function () {
+      selected = (selected - 1 + matches.length) % matches.length;
+      render();
+    });
+    next.addEventListener('click', function () {
+      selected = (selected + 1) % matches.length;
+      render();
+    });
+    more.addEventListener('click', function () {
+      selected = selected - selected % pageSize + pageSize;
+      render();
+      detail.focus();
+    });
+    rows.forEach(function (row) {
+      row.link.addEventListener('click', function (event) {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        event.preventDefault();
+        selected = matches.indexOf(row);
+        render();
+        detail.focus();
+      });
+    });
+    showcase.dataset.ready = '1';
+    render();
+    var initial = feature;
+    if (initial.node.dataset.hdPoster) {
+      var observer = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        observer.disconnect();
+        if (feature === initial && previewRevision === 0) loadPreview(initial, true);
+      }, { rootMargin: '240px' });
+      observer.observe(layout);
+    }
+  }
+
+  if (services && !services.hasAttribute('data-home-about-cards')) {
     services.classList.add('gb-services', 'gb-services-profile');
     Array.prototype.slice.call(services.querySelectorAll('.hp-svc-card, .premium-service-card')).forEach(function (card, index) {
       if (index < 6) {
@@ -506,14 +679,18 @@
     }
   }
   if (portfolio) {
-    portfolio.classList.add('gb-portfolio', 'gb-portfolio-mosaic');
+    var showcase = portfolio.querySelector('[data-work-showcase]');
+    if (!showcase) portfolio.classList.add('gb-portfolio', 'gb-portfolio-mosaic');
     var portfolioTitle = portfolio.querySelector('.section-title');
     var portfolioIntro = portfolio.querySelector('.section-intro');
-    if (portfolioIntro) portfolioIntro.textContent = 'Každý okamžik má svůj příběh. Prohlédněte si výběr projektů,\u00a0kde světlo,\u00a0emoce a detail tvoří nezapomenutelné vzpomínky.';
+    if (portfolioIntro) portfolioIntro.textContent = showcase
+      ? 'Nahlédněte do skutečných příběhů,\u00a0které jsme měli tu čest zachytit. Každý je jedinečný a právě v té rozmanitosti nacházíme inspiraci.'
+      : 'Každý okamžik má svůj příběh. Prohlédněte si výběr projektů,\u00a0kde světlo,\u00a0emoce a detail tvoří nezapomenutelné vzpomínky.';
     var portfolioAction = portfolio.querySelector('.hp-section-cta a');
-    if (portfolioAction) portfolioAction.textContent = 'Zobrazit všechny práce  →';
+    if (portfolioAction) portfolioAction.textContent = showcase ? 'Zobrazit všechny příběhy  →' : 'Zobrazit všechny práce  →';
     if (portfolioTitle) portfolioTitle.innerHTML = 'Příběhy, <em>které inspirují</em>';
-    initHomepagePortfolioLoadMore(portfolio);
+    if (showcase) initPortfolioShowcase(showcase);
+    else initHomepagePortfolioLoadMore(portfolio);
   }
   if (pricing) {
     pricing.classList.add('gb-pricing');

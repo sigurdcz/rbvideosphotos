@@ -1,0 +1,72 @@
+<?php
+$featured = $stories[0] ?? null;
+$json = static fn(array $tags): string => json_encode($tags, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+$filters = [
+    '' => ['Všechny příběhy', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+    'svatba' => ['Svatby', 'M10 7a6 6 0 1 0 0 10m4-10a6 6 0 1 1 0 10M9 4l3-2 3 2'],
+    'páry' => ['Páry', 'M3 21v-4a4 4 0 0 1 8 0v4m2 0v-4a4 4 0 0 1 8 0v4M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm10 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
+    'svatební klip' => ['Svatební klipy', 'M3 10h18v11H3zM3 10l-1-4 18-4 1 4zM8 5l3 3m4-5 3 3'],
+    'rodinné focení' => ['Rodinné focení', 'M2 21v-3a4 4 0 0 1 6-3m8 0a4 4 0 0 1 6 3v3M8 21v-2a4 4 0 0 1 8 0v2M5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-7 3a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
+];
+$uniqueTags = array_map('array_unique', array_column($stories, 'filterTags'));
+$counts = array_count_values(array_merge([], ...$uniqueTags));
+?>
+<div class="gb-showcase" data-work-showcase>
+  <div class="gb-showcase__toolbar">
+    <div class="gb-showcase__filters" role="group" aria-label="Filtrovat příběhy podle štítku">
+      <?php foreach ($filters as $key => [$name, $icon]): ?>
+        <button type="button" data-work-filter="<?= $this->e($key) ?>" aria-pressed="<?= $key === '' ? 'true' : 'false' ?>">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $this->e($icon) ?>"/></svg>
+          <span><?= $this->e($name) ?> (<?= $key === '' ? count($stories) : ($counts[$key] ?? 0) ?>)</span>
+        </button>
+      <?php endforeach; ?>
+    </div>
+    <label class="gb-showcase__sort">Seřadit:
+      <select aria-label="Seřadit příběhy" data-work-sort>
+        <option value="newest">Nejnovější</option>
+        <option value="oldest">Nejstarší</option>
+        <option value="title">Podle názvu</option>
+      </select>
+    </label>
+  </div>
+  <p class="gb-showcase__empty" role="status" data-work-empty<?= $featured ? ' hidden' : '' ?>>Pro tento výběr zatím nemáme žádné příběhy.</p>
+  <?php if ($featured): ?>
+    <div class="gb-showcase__layout" data-work-layout>
+      <article class="gb-showcase__feature">
+        <img class="gb-showcase__image<?= str_ends_with($featured['image'], '/hqdefault.jpg') ? ' gb-showcase__image--youtube' : '' ?>" data-work-image<?= $featured['image'] !== '' ? ' src="' . $this->e($featured['image']) . '"' : ' hidden' ?>
+             style="object-position:<?= $this->e($featured['imagePosition']) ?>" alt="" loading="lazy" data-responsive-profile="homepage-showcase">
+        <div class="gb-showcase__copy">
+          <span class="gb-showcase__badge" data-work-badge<?= $featured['badge'] === '' ? ' hidden' : '' ?>><?= $this->e($featured['badge']) ?></span>
+          <h3 data-work-title><?= $this->e($featured['title']) ?></h3>
+          <p data-work-description><?= $this->e($featured['description']) ?></p>
+          <a data-work-detail class="gb-button" href="<?= $this->e($featured['href']) ?>">Zobrazit celý příběh <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="gb-showcase__navigation">
+          <span data-work-position aria-live="polite"></span>
+          <button type="button" data-work-prev aria-label="Předchozí příběh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
+          <button type="button" data-work-next aria-label="Následující příběh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+        </div>
+      </article>
+      <ul class="gb-showcase__list" aria-label="Další příběhy">
+        <?php foreach ($stories as $index => $story): ?>
+          <li data-work-item<?= $index === 0 || $index > 4 ? ' hidden' : '' ?>
+              data-tags="<?= $this->e($json($story['tags'])) ?>" data-filter-tags="<?= $this->e($json($story['filterTags'])) ?>" data-date="<?= $this->e($story['publishedAt']) ?>"
+              data-image="<?= $this->e($story['image']) ?>" data-image-position="<?= $this->e($story['imagePosition']) ?>"
+              data-hd-poster="<?= $this->e($story['hdPoster']) ?>"
+              data-badge="<?= $this->e($story['badge']) ?>">
+            <a href="<?= $this->e($story['href']) ?>" class="gb-showcase__row">
+              <span class="gb-showcase__thumb"><?php if ($story['thumb'] !== ''): ?><img src="<?= $this->e($story['thumb']) ?>" style="object-position:<?= $this->e($story['thumbPosition']) ?>" alt="" loading="lazy"><?php endif; ?></span>
+              <span class="gb-showcase__summary">
+                <?php if ($story['badge'] !== ''): ?><span class="gb-showcase__badge"><?= $this->e($story['badge']) ?></span><?php endif; ?>
+                <strong data-work-item-title><?= $this->e($story['title']) ?></strong>
+                <span data-work-item-description><?= $this->e($story['description']) ?></span>
+              </span>
+              <span class="gb-showcase__arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+            </a>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+    <button class="gb-showcase__more" type="button" data-work-more>Další příběhy <span aria-hidden="true">↓</span></button>
+  <?php endif; ?>
+</div>

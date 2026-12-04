@@ -11,6 +11,16 @@ SEO Editor je univerzalni CMS pro male prezencni weby s durazem na:
 - spravu blogu, portfolia a temat
 - consent-aware tracking a GTM konfiguraci
 
+## Homepage O nás a štítky obsahu
+
+Motiv Golden Bash Diagonal vykresluje homepage blok `home_about_cards` mezi hero a portfoliem ve sdíleném `PageComposer` pro živý web i publish. Barvy a grid patří do motivu. Migrace 135 doplňuje obsah pro referenční web a Demo seed ji umí spustit pro explicitní web. Sekce používá existující kotvu `#sluzby`.
+
+Migrace 134 přidává sloupec `tags` do `blog_posts`, `portfolio_entries` a `media`. `NULL` označuje položku před prvním přiřazením a JSON pole `[]` představuje výslovně vyprázdněný seznam. Editor štítků je samostatný formulář chráněný relací a CSRF. S autorizovaným API sdílí validaci a transakční přepis seznamu. Štítky se mění přímo v DB, samostatně od uložení článku či média.
+
+Homepage motivu Golden Bash Diagonal vykresluje v bloku `portfolio-tiles` publikované práce se štítky. Velký náhled upřednostňuje vlastní Hero, malé obrázky vlastní Thumbnail. Ovládání v motivu filtruje podle skutečných štítků a přepíná hlavní náhled se čtyřmi alternativami. Výchozí řazení používá datum publikace sestupně. Položky bez data jsou na konci i při řazení od nejstarších. Odkaz na detail použije slug práce. Náhled jiného motivu předává jeho klíč ještě před doplněním bloků.
+
+Homepage má pět tlačítek včetně všech příběhů. Filtr Svatby vyžaduje svatební štítek u fotogalerie a Svatební klipy odpovídají videím se štítkem klipu. Páry a Rodinné focení berou členství přímo z uložených štítků. Server používá stejná členství pro počty i pro filtrování v prohlížeči. Velký náhled upřednostňuje variantu `large` nebo originál fotografie. Pro YouTube se při přiblížení k viewportu zkusí dostupný `maxresdefault` a při chybě zůstane standardní `hqdefault`. Při rychlém přepínání se přijme pouze výsledek aktuálního výběru. Krátká animace respektuje `prefers-reduced-motion`.
+
 ## Stack
 
 - PHP 8+

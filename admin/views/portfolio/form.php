@@ -19,6 +19,7 @@ ob_start();
 ?>
 <div class="page-header">
   <h1><?= $pageTitle ?></h1>
+  <?php if ($isEdit): ?><a href="/admin/tags/portfolio/<?= (int)$entry['id'] ?>" class="btn btn-secondary">Štítky</a><?php endif; ?>
   <a href="/admin/portfolio" class="btn btn-secondary">← Zpět</a>
 </div>
 

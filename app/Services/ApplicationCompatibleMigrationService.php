@@ -6,9 +6,25 @@ namespace App\Services;
 
 use App\Repositories\SiteRepository;
 use App\Core\Database;
+use App\Core\Env;
 
 final class ApplicationCompatibleMigrationService
 {
+    private const STAGING_TAG_MIGRATION = '136_tag_existing_staging_content.sql';
+    private const STAGING_COUPLE_MIGRATION = '137_tag_staging_wedding_couple_galleries.sql';
+    private const STAGING_PHOTO_THEMES_MIGRATION = '138_tag_staging_photo_themes.sql';
+    private const STAGING_STUDIO_MIGRATION = '139_tag_staging_studio_gallery.sql';
+    private const RELEASE_TAG_MIGRATION = '140_release_rb_content_tags.sql';
+    private const STAGING_URL = 'https://staging.rbvideosphotos.cz';
+    private const PRODUCTION_URL = 'https://rbvideosphotos.cz';
+    private const STAGING_TAG_MIGRATIONS = [
+        self::STAGING_TAG_MIGRATION,
+        self::STAGING_COUPLE_MIGRATION,
+        self::STAGING_PHOTO_THEMES_MIGRATION,
+        self::STAGING_STUDIO_MIGRATION,
+    ];
+    private const STUDIO_TAGS = ['rodina-vanocni-studio' => ['Ateliéry']];
+
     private const SUPPORTED_MIGRATIONS = [
         '048_restore_complete_pricing_content.sql',
         '050_restore_missing_production_seo_pages.sql',
@@ -54,7 +70,9 @@ final class ApplicationCompatibleMigrationService
     public function supports(string $migrationName): bool
     {
         return in_array($migrationName, self::SUPPORTED_MIGRATIONS, true)
-            || in_array($migrationName, self::PORTFOLIO_STORY_MIGRATIONS, true);
+            || in_array($migrationName, self::PORTFOLIO_STORY_MIGRATIONS, true)
+            || in_array($migrationName, self::STAGING_TAG_MIGRATIONS, true)
+            || $migrationName === self::RELEASE_TAG_MIGRATION;
     }
 
     /**
@@ -65,6 +83,9 @@ final class ApplicationCompatibleMigrationService
      */
     public function requiresExistingDemoContent(string $migrationName): bool
     {
+        if (in_array($migrationName, self::STAGING_TAG_MIGRATIONS, true) || $migrationName === self::RELEASE_TAG_MIGRATION) {
+            return true;
+        }
         return in_array($migrationName, [
             '055_apply_content_seo_remediation.sql',
             '067_fix_mix_manifest_model_count_copy.sql',
@@ -98,8 +119,17 @@ final class ApplicationCompatibleMigrationService
 
         $siteId = (int)$site['id'];
         $seeder = $this->seeder;
+        $appUrl = rtrim(Env::get('APP_URL', ''), '/');
+        if (in_array($migrationName, self::STAGING_TAG_MIGRATIONS, true) && $appUrl !== self::STAGING_URL) {
+            return 'skipped-outside-staging';
+        }
 
         return match ($migrationName) {
+            self::STAGING_TAG_MIGRATION => $this->tagExistingContent($siteId),
+            self::STAGING_COUPLE_MIGRATION => $this->tagWeddingCouples($siteId),
+            self::STAGING_PHOTO_THEMES_MIGRATION => $this->tagPhotoThemes($siteId),
+            self::STAGING_STUDIO_MIGRATION => $this->appendPortfolioTags($siteId, self::STUDIO_TAGS),
+            self::RELEASE_TAG_MIGRATION => $this->applyReleaseTags($siteId, $appUrl),
             '048_restore_complete_pricing_content.sql' => $this->applyWithoutResult(
                 static fn() => $seeder->restoreRealPricingContent($siteId)
             ),
@@ -159,5 +189,150 @@ final class ApplicationCompatibleMigrationService
     {
         $handler();
         return 'application-compatible';
+    }
+
+    private function applyReleaseTags(int $siteId, string $appUrl): string
+    {
+        if (!in_array($appUrl, [self::STAGING_URL, self::PRODUCTION_URL], true)) {
+            return 'skipped-outside-rb-environments';
+        }
+
+        return json_encode([
+            'initial' => json_decode($this->tagExistingContent($siteId), true, flags: JSON_THROW_ON_ERROR),
+            'couples' => json_decode($this->tagWeddingCouples($siteId), true, flags: JSON_THROW_ON_ERROR),
+            'themes' => json_decode($this->tagPhotoThemes($siteId), true, flags: JSON_THROW_ON_ERROR),
+            'studio' => json_decode($this->appendPortfolioTags($siteId, self::STUDIO_TAGS), true, flags: JSON_THROW_ON_ERROR),
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    private function tagExistingContent(int $siteId): string
+    {
+        $sql = file_get_contents(dirname(__DIR__, 2) . '/database/seeds/tag_existing_content.sql');
+        if ($sql === false) {
+            throw new \RuntimeException('Nelze načíst SQL pro doplnění štítků.');
+        }
+        $db = Database::getInstance();
+        $db->prepare('SET @tag_site_id = ?')->execute([$siteId]);
+        $emulation = $db->getAttribute(\PDO::ATTR_EMULATE_PREPARES);
+        $db->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+        try {
+            $batch = $db->query($sql);
+            $batch->closeCursor();
+        } finally {
+            $db->setAttribute(\PDO::ATTR_EMULATE_PREPARES, (bool)$emulation);
+        }
+        $changed = $db->query('SELECT @tag_blog_count, @tag_portfolio_count, @tag_media_count')
+            ->fetch(\PDO::FETCH_NUM);
+        $results = [];
+        $samples = [
+            'blog_posts' => ['slug', 'jak-vybrat-misto-na-foceni'],
+            'portfolio_entries' => ['slug', 'kamila-a-matej'],
+            'media' => ['original_filename', 'weare5.jpg'],
+        ];
+        foreach (array_keys($samples) as $index => $table) {
+            [$key, $value] = $samples[$table];
+            $counts = $db->prepare("SELECT COUNT(*) AS total,
+                COUNT(CASE WHEN JSON_LENGTH(tags) > 0 THEN 1 END) AS tagged,
+                COUNT(CASE WHEN JSON_LENGTH(tags) = 0 THEN 1 END) AS cleared
+                FROM {$table} WHERE site_id = ?");
+            $counts->execute([$siteId]);
+            $summary = array_map('intval', $counts->fetch());
+            if ($summary['total'] === 0 || $summary['total'] !== $summary['tagged'] + $summary['cleared']) {
+                throw new \RuntimeException('Kontrola doplnění štítků selhala pro ' . $table);
+            }
+            $example = $db->prepare("SELECT tags FROM {$table} WHERE site_id = ? AND {$key} = ? ORDER BY id LIMIT 1");
+            $example->execute([$siteId, $value]);
+            $tags = $example->fetchColumn();
+            $results[$table] = $summary + [
+                'changed' => (int)$changed[$index],
+                'sample_key' => $value,
+                'sample_tags' => is_string($tags) ? json_decode($tags, true, 512, JSON_THROW_ON_ERROR) : null,
+            ];
+        }
+        return json_encode(['site_id' => $siteId, 'results' => $results], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    }
+
+    private function tagWeddingCouples(int $siteId): string
+    {
+        // Published photo galleries whose descriptions document a couple portrait session.
+        $slugs = [
+            'kamila-a-matej', 'aneta-a-martin', 'lenka-a-lukas', 'marie-a-miroslav',
+            'martina-a-jaroslav', 'simona-a-michal', 'lubos-a-iva', 'lucie-a-jarek',
+            'svatba-obilne-pole', 'svatba-cihlova-zed', 'svatba-lesni-kour',
+            'svatba-auta-doprovod', 'svatba-priprava-a-detail',
+        ];
+        return $this->appendPortfolioTags($siteId, array_fill_keys($slugs, ['Páry']));
+    }
+
+    private function tagPhotoThemes(int $siteId): string
+    {
+        return $this->appendPortfolioTags($siteId, [
+            'kamila-a-matej' => ['Focení v přírodě', 'Architektura'],
+            'aneta-a-martin' => ['Focení v přírodě', 'Architektura'],
+            'lenka-a-lukas' => ['Focení v přírodě', 'Architektura', 'Svatební přípravy'],
+            'marie-a-miroslav' => ['Focení v přírodě', 'Svatební detaily'],
+            'martina-a-jaroslav' => ['Focení v přírodě', 'Svatební detaily'],
+            'simona-a-michal' => ['Focení v přírodě'],
+            'lubos-a-iva' => ['Focení v přírodě', 'Svatební přípravy'],
+            'lucie-a-jarek' => ['Focení v přírodě', 'Svatební detaily'],
+            'lea-foceni-pro-ritualni-saty' => ['Focení v přírodě'],
+            'rodina-levandulove-pole' => ['Focení v přírodě'],
+            'rodina-na-louce' => ['Focení v přírodě'],
+            'tehotenske-ocekavani' => ['Focení v přírodě'],
+            'svatba-obilne-pole' => ['Focení v přírodě', 'Zlatá hodina'],
+            'svatba-cihlova-zed' => ['Architektura'],
+            'svatba-lesni-kour' => ['Focení v přírodě'],
+            'svatba-auta-doprovod' => ['Focení v přírodě'],
+            'svatba-priprava-a-detail' => ['Focení v přírodě', 'Zlatá hodina', 'Svatební detaily', 'Svatební přípravy'],
+            'modelka-boho-a-kvetiny' => ['Focení v přírodě', 'Zlatá hodina'],
+            'modelka-mestska-editorialni' => ['Architektura'],
+            'modelka-cafe-a-cervene-saty' => ['Focení v přírodě'],
+            'modelka-alternativni-gothic' => ['Focení v přírodě'],
+            'modelka-boudoir-interier' => ['Focení v přírodě', 'Architektura'],
+        ]);
+    }
+
+    private function appendPortfolioTags(int $siteId, array $tagsBySlug): string
+    {
+        $slugs = array_keys($tagsBySlug);
+        $db = Database::getInstance();
+        $placeholders = implode(', ', array_fill(0, count($slugs), '?'));
+        $db->beginTransaction();
+        try {
+            $select = $db->prepare("SELECT id, slug, tags FROM portfolio_entries
+                WHERE site_id = ? AND content_type = 'photo' AND status = 'published'
+                  AND slug IN ({$placeholders}) ORDER BY id FOR UPDATE");
+            $select->execute([$siteId, ...$slugs]);
+            $entries = $select->fetchAll();
+            $missing = array_diff($slugs, array_column($entries, 'slug'));
+            if ($missing !== []) {
+                throw new \RuntimeException('Chybí očekávané publikované galerie: ' . implode(', ', $missing));
+            }
+
+            $append = $db->prepare("UPDATE portfolio_entries SET tags = JSON_ARRAY_APPEND(COALESCE(tags, JSON_ARRAY()), '$', ?) WHERE id = ?");
+            $changed = [];
+            foreach ($entries as $entry) {
+                $tags = $entry['tags'] === null ? [] : json_decode($entry['tags'], true, 32, JSON_THROW_ON_ERROR);
+                $keys = array_map(static fn(string $tag): string => mb_strtolower($tag, 'UTF-8'), $tags);
+                $additions = array_filter(
+                    $tagsBySlug[$entry['slug']],
+                    static fn(string $tag): bool => !in_array(mb_strtolower($tag, 'UTF-8'), $keys, true)
+                );
+                foreach ($additions as $label) {
+                    $append->execute([$label, $entry['id']]);
+                }
+                if ($additions !== []) {
+                    $changed[] = $entry['slug'];
+                }
+            }
+
+            $db->commit();
+            return json_encode(['reviewed_galleries' => count($entries), 'updated_slugs' => $changed], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
     }
 }

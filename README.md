@@ -28,6 +28,12 @@ Pri rozporu mezi dokumentaci a kodem je zdrojem pravdy aktualni implementace.
 - Publikovane exporty: `storage/published/*`
 - Generovane assety: `public/assets/generated/*`
 
+## Štítky stávajícího obsahu
+
+V detailu blogového článku, položky Naše práce i na kartě v knihovně médií jsou dostupné **Štítky**. Programově se upravují pomocí cest `/api/v1/{typ}/{položka}/tags`. Podrobnosti jsou v [API.md](API.md).
+
+Po migraci 134 lze doplnit počáteční štítky v databázi zvoleného webu pomocí [tag_existing_content.sql](database/seeds/tag_existing_content.sql). Nejprve ověřte databázi a ID webu a pořiďte její zálohu. V jednom SQL spojení postupně spusťte `SET @tag_site_id = 1;` s ověřeným ID webu a celý skript. Skript vypíše počty změn. Další spuštění doplní pouze dosud neoštítkované položky a zachová dříve uložené štítky i výslovně vyprázdněný seznam.
+
 ## Hlavni schopnosti
 
 - CMS stranky s editovatelnymi bloky a vlastnim layoutem

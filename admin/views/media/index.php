@@ -78,7 +78,7 @@ ob_start();
           )
         : null;
     ?>
-    <div class="media-card media-card--manage">
+    <div class="media-card media-card--manage" id="media-<?= (int)$m['id'] ?>">
       <div class="media-card-preview">
         <?php if ($isVideo): ?>
           <?php if ($thumb): ?>
@@ -128,6 +128,7 @@ ob_start();
 
         <div class="media-card-footer">
           <span class="media-card-id">ID: <?= (int)$m['id'] ?></span>
+          <a class="btn btn-sm btn-secondary" href="/admin/tags/media/<?= (int)$m['id'] ?>">Štítky</a>
           <form method="POST" action="/admin/media/delete" data-confirm="Smazat médium a všechny varianty?">
             <input type="hidden" name="_csrf" value="<?= $h($_csrfToken) ?>">
             <input type="hidden" name="id" value="<?= (int)$m['id'] ?>">

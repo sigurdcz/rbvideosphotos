@@ -98,6 +98,8 @@ try {
     $router->post('/admin/media/upload', 'MediaController', 'upload');
     $router->post('/admin/media/update', 'MediaController', 'update');
     $router->post('/admin/media/delete', 'MediaController', 'delete');
+    $router->get('/admin/tags/{type}/{id}', 'ContentTagController', 'edit');
+    $router->post('/admin/tags/{type}/{id}', 'ContentTagController', 'update');
 
     // Publish
     $router->get('/admin/publish',       'PublishController', 'index');

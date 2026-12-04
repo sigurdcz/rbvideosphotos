@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Core\Version;
 use App\Repositories\ContactRepository;
 
 class SeoRenderer
@@ -93,42 +94,9 @@ class SeoRenderer
         return implode("\n", $lines);
     }
 
-    /**
-     * HTML comment stamping the deployed build and how many migrations the
-     * production database has actually run, so a mismatch between "code I
-     * pushed" and "what's live" is visible in view-source instead of only
-     * discoverable by re-diagnosing from scratch (see the deploy drift found
-     * 2026-09-22, where a demo-content replay silently reverted SEO fields
-     * a later migration didn't know to re-check).
-     */
-    private function renderVersionComment(): string
+    public function renderVersionComment(): string
     {
-        $parts = [];
-
-        $buildFile = dirname(__DIR__, 2) . '/public/assets/build-info.json';
-        $build = is_file($buildFile) ? json_decode((string)file_get_contents($buildFile), true) : null;
-        if (is_array($build) && !empty($build['short_sha'])) {
-            $parts[] = 'build ' . $build['short_sha'] . (!empty($build['built_at']) ? ' (' . $build['built_at'] . ')' : '');
-        } else {
-            $parts[] = 'build local/dev';
-        }
-
-        try {
-            $db = \App\Core\Database::getInstance();
-            $count = (int)$db->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn();
-            if ($count > 0) {
-                $latest = $db->query(
-                    'SELECT migration FROM schema_migrations ORDER BY applied_at DESC, id DESC LIMIT 1'
-                )->fetchColumn();
-                $parts[] = 'migrations: ' . $count . ' applied, latest ' . $latest;
-            } else {
-                $parts[] = 'migrations: none applied';
-            }
-        } catch (\Throwable $e) {
-            $parts[] = 'migrations: unavailable';
-        }
-
-        return '<!-- ' . implode(' | ', $parts) . ' -->';
+        return '<!-- SW version: ' . Version::APP . ' -->';
     }
 
     public function renderBodyScripts(array $site): string

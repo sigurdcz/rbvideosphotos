@@ -1,3 +1,316 @@
+# UKOL: Produkční vydání sekcí O nás a Naše práce
+
+Datum: 2026-12-04
+Zadani: Připravit a ověřit vydání ze stagingu a po konkrétním schválení sloučit do master a ověřit produkci.
+Doporuceny model: Sol - Vydání kombinuje merge, data a ověření produkčního webu.
+
+## Kroky
+
+- [x] Porovnat větve a publikované práce obou prostředí.
+- [-] Ověřit migraci, která doplní schválené štítky i v produkci.
+- [ ] Předložit rozsah merge po ověření stagingu a získat souhlas a potvrzení zálohy.
+- [ ] Po souhlasu sloučit, ověřit deployment, migrace a výsledné filtry.
+
+## Poznamky
+
+- Produkce a staging mají shodnou množinu 37 slugů. Migrace 136–139 jsou stagingové a potřebují navazující vydávací migraci. Výchozí produkční revize je fb37c17.
+- Nová migrace 140 používá původní pravidla pouze pro RB staging a produkci. Lokální produkční zkouška, zachování existujících hodnot, opakovatelnost a průchod 142 migrací prošly.
+
+---
+
+# UKOL: Skrytí filtru Ateliéry
+
+Datum: 2026-12-03
+Zadani: Vynechat Ateliéry z nabídky, ponechat studiovou galerii v Rodinném focení a ověřit pět tlačítek.
+Doporuceny model: Luna - Jde o drobnou úpravu jednoho filtru.
+
+## Kroky
+
+- [x] Skrýt samostatný filtr a srovnat zbývající tlačítka.
+- [x] Ověřit a nasadit změnu na stagingu.
+
+## Vysledek
+
+Staging 981fe79 a úplný publish prošly. Mobil 390 px má pět tlačítek ve mřížce 1 + 2 + 2. Studiová galerie si ponechává oba obsahové štítky a ve veřejném náhledu používá Rodinné focení.
+
+---
+
+# UKOL: Filtry portfolia podle připomínek klienta
+
+Datum: 2026-12-03
+Zadani: Oddělit svatební fotogalerie a klipy, ponechat Páry, přidat Rodinné focení a Ateliéry a skrýt tematické filtry.
+Doporuceny model: Terra - Změna propojuje kategorie homepage a ohraničenou datovou migraci.
+
+## Kroky
+
+- [x] Ověřit podklady a určit galerii s doloženým ateliérem.
+- [x] Upravit šest filtrů a přidat štítek ke studiové galerii.
+- [x] Nasadit na staging a ověřit počty a rozložení.
+
+## Poznamky
+
+- Zvolená varianta ponechává Páry, přidává Rodinné focení a Ateliéry. Svatby počítají jen fotografie se štítkem Svatba. Ateliéry byly doložené u vánoční galerie rodiny. Klientské tematické štítky zůstávají v datech. Cílené testy a upgrade 141 migrací prošly.
+- Run 47213338424 nasadil 460cef3, migrace 139 přidala právě jeden štítek a úplný publish prošel. Porovnání 37 prací zachovalo všechny ostatní štítky. Chrome 390 px ověřil kliknutí na každý filtr, šest tlačítek ve dvou sloupcích a členství zobrazených prací.
+
+## Vysledek
+
+Všechny příběhy 37, Svatby 13, Páry 13, Svatební klipy 13, Rodinné focení 3 a Ateliéry 1. Mobilní snímek je `artifacts/nase-prace-filtry-klient-mobil.png`.
+
+---
+
+# UKOL: Přechody a ostřejší velký náhled Naše práce
+
+Datum: 2026-12-03
+Zadani: Přidat jemné prolnutí, zvýraznit šipky a zobrazovat kvalitnější hlavní fotografii či náhled videa.
+Doporuceny model: Terra - Změna propojuje jen náhledy a ovládání jednoho motivu.
+
+## Kroky
+
+- [x] Ověřit současné varianty obrázků a nejnovější klip.
+- [x] Doplnit přechody, rámečky a výběr média.
+- [x] Nasadit na staging a prověřit kvalitu, přepínání a mobil.
+
+## Poznamky
+
+- Stagingový YouTube náhled hqdefault má 480 px. Maxresdefault nejnovější práce je dostupný. Rubrika: animace 35, navigační tlačítka 20, obraz 35, runtime 10. Výchozí stav 49/100.
+- Profil pro velký náhled vybírá variantu large a JS ověřuje dostupnost HD náhledu YouTube. Přechody používají 105–180 ms a zohledňují omezený pohyb i rychlé opakované přepnutí. Cílené lokální testy prošly.
+- První staging 93/100: CDP naměřil 1280 × 720 u HD klipu a 1280 × 853 u testované galerie. Ovládání a přechody prošly. HD náhled má černé pásy přímo ve snímku, druhá iterace přidává samostatný ořez bez zásahu do fotografií.
+- Druhý staging 99/100. Run 47152014039 nasadil 2929208, úplný publish i šest kontrolovaných veřejných rout prošly. CDP potvrdil ořez HD videa, obě šipky, rychlé přepínání, omezený pohyb i standardní náhled při zablokování HD. Chrome CDP 1366 × 1024 a 390 × 844 při DPR 1 potvrdil detaily, celé snímky 1366 × 5285 a 390 × 10404 jsou `work-preview-full-1366.png` a `work-preview-full-390.png`.
+
+## Vysledek
+
+Staging má krátké prolnutí, lehký stín šipek a velké náhledy z fotografie large nebo HD videonáhledu. Použitá náhradní kvalita u videa závisí na dostupnosti zdrojového snímku.
+
+---
+
+# UKOL: Tematické štítky fotogalerií
+
+Datum: 2026-12-03
+Zadani: Oštítkovat fotogalerie pěti dohodnutými štítky, skrýt Zásnuby a zobrazit dvě nejčetnější témata s limitem šesti tlačítek.
+Doporuceny model: Terra - Změna kombinuje výběr obsahu, doplňovací migraci a omezení filtru.
+
+## Kroky
+
+- [x] Projít popisy a motivy publikovaných fotogalerií.
+- [x] Doplnit tematickou migraci a výběr nejčetnějších filtrů.
+- [x] Ověřit zachování existujících štítků a výsledné počty na stagingu.
+
+## Poznamky
+
+- Migrace 138 doplňuje pět témat k 22 doloženým fotogaleriím. Filtr na homepage má čtyři základní tlačítka a přidá až dvě témata podle počtu publikovaných prací. Testy ověřily opakovatelnost, zachování původních štítků a omezení na staging.
+- Run 47150409057 nasadil a7dea4d. Migrace 138 doplnila témata 22 galeriím a publish proběhl. Porovnání všech 37 prací potvrdilo zachování původních štítků. Mobil 390 px zobrazil šest tlačítek ve dvou sloupcích bez horizontálního přetečení.
+
+## Vysledek
+
+Tematické filtry jsou Focení v přírodě (20) a Architektura (6). Další uložené štítky jsou Svatební detaily (4), Svatební přípravy (3) a Zlatá hodina (3). Zásnuby byly skryty z filtru.
+
+---
+
+# UKOL: Párové a zásnubní štítky na stagingu
+
+Datum: 2026-12-03
+Zadani: Doloženým fotografickým pracím přidat štítky, ověřit filtry a navrhnout pět dalších názvů.
+Doporuceny model: Terra - Jde o výběr podle podkladů a malou stagingovou migraci.
+
+## Kroky
+
+- [x] Projít publikované práce a výchozí počty.
+- [x] Připravit přesné a opakovatelné doplnění štítků.
+- [x] Spustit migraci a ověřit počty a původní štítky.
+
+## Poznamky
+
+- Staging má 37 prací. Třináct svatebních fotogalerií obsahuje doložené párové portréty. Nebyla nalezena potvrzená zásnubní galerie.
+- Migrace 137 přidává Páry jen ke 13 ověřeným slugům v transakci. Lokální MariaDB potvrdila zachování původních hodnot, opakovatelnost a omezení na staging a vybraný web. Upgrade všech 139 migrací prošel.
+- Staging run 47149219601 nasadil b2a902d. Migrace přidala Páry ke všem 13 ověřeným galeriím a publish proběhl. Porovnání všech 37 seznamů před a po potvrdilo přesně 13 přidání a zachování všech původních hodnot.
+
+## Vysledek
+
+Všechny příběhy 37, Svatby 26, Zásnuby 0, Páry 13, Svatební klipy 13. Pět navržených štítků je uvedeno v odpovědi.
+
+---
+
+# UKOL: Skrytí filtru Dron
+
+Datum: 2026-12-03
+Zadani: Skrýt filtr Dron a vysvětlit nulové počty u Zásnub a Párů.
+Doporuceny model: Luna - Jde o drobnou změnu jednoho filtru a ověření dat.
+
+## Kroky
+
+- [x] Ověřit aktuální počty na stagingu a pravidla v SQL.
+- [x] Vynechat Dron z nabídky a srovnat zbývající ovládací prvky na mobilu.
+- [x] Ověřit změnu po nasazení.
+
+## Poznamky
+
+- Filtry počítají štítky samých publikovaných prací. Počáteční SQL nepřiděluje štítky Páry ani Zásnuby. Skrytí mění nabídku filtrů.
+- Staging run 47147110138 nasadil 936de2f a úplný publish prošel. HTML obsahuje pět filtrů a na šířce 390 px je Všechny příběhy přes oba sloupce.
+
+## Vysledek
+
+Filtr Dron je skrytý. Obsah a uložené štítky se touto změnou neupravovaly.
+
+---
+
+# UKOL: Šipky a filtry sekce Naše práce
+
+Datum: 2026-12-03
+Zadani: Vycentrovat šipky, přidat metalický aktivní štítek se stiskem a srovnat filtry na mobilu.
+Doporuceny model: Terra - Jde o ohraničenou úpravu vzhledu a interakcí jednoho motivu.
+
+## Kroky
+
+- [x] Prohlédnout výchozí stagingové snímky a současné styly.
+- [x] Upravit ikony, aktivní stav a mobilní mřížku.
+- [x] Nasadit na staging a ověřit vzhled a chování.
+
+## Poznamky
+
+- Rubrika: centrování 30, metalický aktivní stav a stisk 30, čitelnost mobilní mřížky 30, filtrace a související navigace 10. Předchozí stagingové snímky ukazují různě dlouhé řádky filtrů a mírně posunuté glyfy. Výchozí skóre pro tento úkol je 49/100.
+- Navržené šipky používají symetrické SVG. Filtry mají mřížku 2 × 3, samostatné řazení, metalický dekor a efekt stisku s respektem k omezenému pohybu. PHP lint a test vykreslení portfolia prošly.
+- Staging 100/100 pro tři požadované změny. CDP na 320, 390, 540, 899, 900 a 1366 px naměřil nulovou odchylku středu SVG od středu tlačítka. Telefon potvrdil 2 × 3, výšku nejméně 44 px a dotykový výběr. Stisk ukázal transformaci scale .97. Šipky přepínají příběhy. Deploy 47146391717 pro 1b771f4 a úplný publish prošly.
+- Chrome CDP, device scale 1, odmítnutí cookies tlačítkem. Detaily v `work-controls-desktop.png`, `work-controls-mobile.png` a `work-controls-pressed.png`. Celé stránky v `work-controls-full-1366.png` (1366 × 5285) a `work-controls-full-390.png` (390 × 10404).
+
+## Vysledek
+
+Všechny tři úpravy jsou publikované na stagingové homepage.
+
+---
+
+# UKOL: Nová sekce Naše práce na homepage
+
+Datum: 2026-12-03
+Zadani: Podle předlohy vytvořit velký náhled příběhu, postranní seznam, filtr skutečných štítků, řazení, šipky a odkazy.
+Doporuceny model: Sol - Úkol propojuje DB obsah, render, ovládání a vizuální ověření na stagingu.
+
+## Kroky
+
+- [x] Zachytit výchozí staging a připravit rozložení.
+- [x] Zapojit publikovaná data, filtrování, řazení a navigaci.
+- [x] Ověřit zobrazení a interakce na desktopu i mobilu.
+- [x] Nasadit na staging a porovnat s předlohou.
+
+## Poznamky
+
+- Rubrika: rozložení 30, toolbar filtrů a řazení 20, obsah náhledu 20, postranní seznam 15, interakce a přístupnost 10, runtime 5. Referenční návrh znázorňuje desktop. Mobil ověřuje stejné ovládání bez přetečení.
+- Výchozí staging 32/100 při 1366 × 960 px. Nové zobrazení je pro Golden Bash Diagonal, používá skutečné štítky a počty, Hero/Thumbnail a přímé slugy. Testy původního kontraktu galerie a homepage performance prošly.
+- První staging 68/100. CDP potvrdil 37 příběhů, filtrování, prázdný stav, řazení, šipky, postranní výběr a Další příběhy. Publikované CSS odhalilo ztracené pravidlo roztažení sloupců a minimální šířku danou poměrem stran. Druhá iterace zapisuje jednotlivé selektory a explicitní šířku hlavního náhledu.
+- Druhý staging 91/100: všechny interakce a rozložení prošly na 390, 540, 541, 899, 900 a 1366 px. Třetí iterace centruje dolní CTA, upravuje svislé mezery a ořez letterbox náhledu YouTube.
+- Třetí staging 95/100. Tlačítka a geometrie ověřeny na šesti šířkách. Vypočtený scale 1.3334 potvrdil, že společný YouTube selektor vyhrál nad třídou hlavního náhledu. Čtvrtá iterace zvyšuje specifitu uvnitř sekce.
+- Finální staging 97/100. Ořez 1.67 na desktopu a 1.78 na mobilu odstranil pruhy u prvního klipu. Drobné rozdíly v náhledech, obsahu a mezerách jsou vidět ve srovnání. Run 47144999463 pro 9d30301 a úplný publish prošly. Všech šest šířek prošlo bez překrytí a s načtenými pěti náhledy.
+- Chrome CDP, device scale 1, odmítnutí cookies skutečným tlačítkem. Full-page důkaz: `artifacts/work-desktop-full.png` (1366 × 5285) a `artifacts/work-mobile-full.png` (390 × 10349). Detaily: `work-desktop-staging.png`, `work-mobile-staging.png`, `work-mobile-sidebar.png` a srovnání `work-reference-staging.png`.
+
+## Vysledek
+
+Sekce Naše práce na stagingové homepage obsahuje 37 publikovaných příběhů s filtrem skutečných štítků, velkým náhledem a čtyřmi alternativami. Ověřeno řazení, přepínání, prázdný filtr, odkazy a mobilní rozložení.
+
+---
+
+# UKOL: Doplnění štítků na stagingu a vizuální srovnání
+
+Datum: 2026-12-03
+Zadani: Spustit připravený SQL skript na stagingu, ověřit štítky všech tří typů obsahu a ukázat srovnání sekce O nás.
+Doporuceny model: Sol - Úkol zahrnuje zápis do stagingové databáze a ověření výsledků.
+
+## Kroky
+
+- [x] Najít zabezpečený vstup pro stagingový zápis a ověřit dostupnost obou snímků.
+- [x] Připravit a ověřit omezené spuštění SQL skriptu přes migrátor.
+- [x] Spustit migraci a zkontrolovat počty i ukázky uložených štítků.
+- [x] Sestavit srovnání výřezů sekce O nás.
+
+## Poznamky
+
+- Záloha stagingové DB a přístup k migrační údržbě byly potvrzeny ve stejné relaci.
+- Migrace 136 volá původní SQL jen při stagingovém APP_URL. Izolovaná MariaDB potvrdila všechny tři počty, zachování prázdného seznamu a jiného webu i nulový druhý průchod. Upgrade 138 migrací prošel.
+- Staging Actions 47141890659 nasadil 137db0e. Migrace 136 oštítkovala na webu ID 1 všech 17 blogových článků, 37 položek portfolia a 186 médií. Ověřená data zahrnují Focení/Tipy, Svatba/Fotografie a O nás/Tým.
+
+## Vysledek
+
+Staging obsahuje 240 oštítkovaných položek. Srovnávací snímek zachycuje samotnou sekci O nás v referenci a v nasazené desktopové verzi.
+
+---
+
+# UKOL: O nás na homepage a štítky obsahu
+
+Datum: 2026-12-03
+Zadani: Upravit blok O nás dle předlohy, přidat štítky médiím, portfoliu a blogu, zpřístupnit zápis přes API a připravit SQL pro stávající obsah.
+Doporuceny model: Sol - Úkol propojuje databázovou migraci, administraci, API a staging.
+
+## Kroky
+
+- [x] Zmapovat veřejné renderování, správu obsahu, API a seedery.
+- [x] Ověřit nový serverový blok O nás na desktopu i mobilu.
+- [x] Ověřit správu v administraci a autentizované API.
+- [x] Připravit SQL a ověřit jeho opakovatelnost.
+- [x] Nasadit na staging a ověřit skutečný výstup.
+
+## Poznamky
+
+- Výchozí větev je dev. Předloha určuje vzhled bloku O nás pod úvodem.
+- Migrace 134 přidává štítky ke třem typům obsahu. Samostatný editor a API sdílejí validaci i uložení.
+- Migrace 135 ukládá čtyřkartový blok pro Golden Bash Diagonal. Živý render a publish používají stejný výstup.
+- MariaDB upgrade prošel pro všech 137 migrací. Izolovaná kopie potvrdila rozsah webu, štítky pro všechny tři typy a opakovatelný backfill. Lokální HTTP ověřilo API i CSRF editoru. Chrome ověřil rozložení 1366 a 390 px.
+- Uživatel potvrdil zálohu stagingové DB. Ověřený stagingový token je dostupný v lokální konfiguraci.
+- Staging Actions 47139855519 nasadil d4cf17c. Údržba aplikovala migrace 134 a 135 a dokončila úplnou publikaci.
+- Na stagingu prošlo deset veřejných a přihlašovacích cest, vizuální kontrola O nás na 1366 a 390 px, ochrana API klíčem a přesměrování editoru na přihlášení. Autorizovaný zápis a opakovaný SQL backfill ověřeny na lokální kopii.
+- Wiki UPDATE: datový model a API v dossieru SEO Editoru, commit b9685bf.
+
+## Vysledek
+
+O nás a štítkování jsou nasazené na stagingu. SQL pro existující obsah je připravené k samostatnému spuštění pro zvolený web. Kontrakt je popsaný v API.md, ARCHITECTURE.md a README.md.
+
+---
+
+# UKOL: Zkrácení komentáře na verzi SW
+
+Datum: 2026-11-26
+Zadani: V HTML komentáři zobrazit pouze verzi aplikace.
+Doporuceny model: Sol - Jde o malou úpravu veřejného rendereru a nasazovacích workflow.
+
+## Kroky
+
+- [x] Ponechat pouze hodnotu Version::APP ve sdíleném komentáři.
+- [x] Odebrat sestavovací metadata z workflow a upravit dokumentaci a normalizaci snapshotů.
+- [x] Ověřit na stagingu.
+
+## Poznamky
+
+- Zdroj zůstává společný pro běžné i specializované veřejné routy.
+- Actions 45735675251 pro 0915b08 prošly. Všech devět rout má jediný komentář s verzí SW a starý asset vrací 404. PHP lint prošel, HTML snapshoty mají dosavadních 26 rozdílů.
+
+## Vysledek
+
+Staging zobrazuje v HTML komentáři pouze verzi aplikace.
+
+---
+
+# UKOL: Verze SW v HTML komentáři
+
+Datum: 2026-11-26
+Zadani: Zobrazit v komentáři verzi aplikace a jednoznačně identifikovat nasazené sestavení.
+Doporuceny model: Sol - Změna propojuje výstup aplikace a nasazovací workflow.
+
+## Kroky
+
+- [x] Dohledat existující komentář, verzi aplikace a zdroj nasazené revize.
+- [x] Přidat do komentáře verzi SW a do obou nasazení generování metadat.
+- [x] Ověřit aplikaci a staging.
+
+## Poznamky
+
+- Verze aplikace je `App\Core\Version::APP`. Sestavení se rozlišuje krátkým SHA a časem UTC. Chybějící build soubor dřív na produkci zavádějícím způsobem vypadal jako lokální `local/dev`.
+- Místní HTML test prošel pro chybějící, platná i poškozená metadata. PHP lint a YAML kontrola pořadí kroků obou workflow prošly.
+- První staging ověřil commit v HTML úvodní stránky. Specializované veřejné routy skládají hlavičku mimo renderHead, proto sdílejí renderVersionComment přes injectPageHeadMetadata.
+- Staging Actions 45734782954 nasadil 4edd658. Hodnota 4edd6587edc9 a čas z metadat se shodují s jediným komentářem na všech devíti ověřených routách. Golden sada má stejný počet 26 neúspěšných porovnání jako před změnou.
+
+## Vysledek
+
+Komentář ve zdroji veřejných stránek na stagingu ukazuje verzi aplikace, revizi, UTC čas sestavení a stav migrací. Obě workflow generují nová metadata při každém nasazení. Produkce čeká na samostatně schválený merge.
+
+---
+
 # UKOL: Vodorovný posun Hero a Thumbnail
 
 Datum: 2026-11-25
@@ -9,7 +322,8 @@ Doporuceny model: Sol - Změna propojuje migraci, formulář, API a publikované
 - [x] Zmapovat současný svislý posun a všechny renderovací cesty.
 - [x] Doplnit migraci, uložení a živý náhled obou os.
 - [x] Ověřit uložení, migraci a vykreslení lokálně.
-- [-] Nasadit z dev, po potvrzené záloze spustit migraci a ověřit staging.
+- [x] Nasadit z dev, po potvrzené záloze spustit migraci a ověřit veřejný staging.
+- [x] Sloučit schválenou revizi do master a dokončit produkční nasazení.
 
 ## Poznamky
 
@@ -18,7 +332,15 @@ Doporuceny model: Sol - Změna propojuje migraci, formulář, API a publikované
 - Admin mění vodorovnou a svislou polohu odděleně pro každý obrázek. API a ARCHITECTURE popisují nové hodnoty a význam NULL.
 - MariaDB test potvrdil upgrade s existujícími Y, opakování migrace a uložení/reset obou X v blogu i portfoliu. Chrome potvrdil šest náhledů a detailové Hero obou Golden Bash motivů na 1440 a 390 px. Celá sada má stejných 6 regresních a 26 golden selhání jako výchozí revize.
 - Uživatel potvrdil aktuální zálohu stagingové databáze.
+- Staging Actions 45702355217 pro `383c6ae` prošel, údržba aplikovala 133 a úplný publish uspěl. Výpisy, detaily, homepage i admin login vrací 200. Stagingové HTML a CSS obsahují vodorovnou pozici. Přihlášený formulář na stagingu nebyl ověřen.
 - Nový rozsah produkčního merge bude potřeba posoudit po stagingu.
+- Uživatel 2026-11-26 potvrdil merge celého dev@383c6ae do master@cf73a77 a aktuální zálohu produkční databáze. Souhlas zahrnuje migrace 132–133 a publikaci.
+- GitHub PR #1 sloučen jako fb37c17. Strom odpovídá schválenému dev@383c6ae. Produkční Actions 45733794868 prošly. Údržba aplikovala migrace 132 a 133 z původní verze 131 a úplný publish uspěl.
+- Produkční homepage hlásí migraci 133. Homepage, blog, portfolio, oba typy detailu, kontakt, přihlášení i obnova odpovídají 200. Vygenerovaný CSS a detaily s Hero obsahují obě osy. GET a POST změny jména bez relace přesměrují na přihlášení.
+
+## Vysledek
+
+Vodorovný posuvník pro Hero a Thumbnail blogu i portfolia je nasazen na stagingu a v produkci. Wiki záznam popisuje zapojení posuvníků, CSS, opakovatelnou migraci a produkční ověření.
 
 ---
 
@@ -33,7 +355,9 @@ Doporuceny model: Sol - Změna zasahuje přihlašování, session a obnovu účt
 - [x] Ověřit přihlašování, obnovu a databázovou unikátnost jména.
 - [x] Přidat chráněný formulář a uložení vlastního jména.
 - [x] Ověřit úspěch, duplicitu, nesprávné heslo a návaznost přihlášení.
-- [-] Nasadit a ověřit na stagingu.
+- [x] Nasadit a ověřit ochranu formuláře na stagingu.
+- [x] Uživatel po ověření na stagingu potvrdil, že změna funguje.
+- [ ] Získat souhlas s celým rozsahem produkčního merge a případnou migrací.
 
 ## Poznamky
 
@@ -41,10 +365,14 @@ Doporuceny model: Sol - Změna zasahuje přihlašování, session a obnovu účt
 - Formulář a navigace používají chráněnou routu účtu. Uložení vyžaduje aktuální heslo a CSRF, unikátnost hlídá databáze. Auth načítá aktuální jméno při kontrole relace.
 - Obnova kontroluje délku v UTF-8 znacích stejně jako uložení. Integrační testy pokrývají změnu, kolizi, platnou relaci a obnovu novým jménem. README a ARCHITECTURE popisují formulář a jeho dopady.
 - Integrační sady prošly (17 a 25 kontrol), dotčené PHP soubory prošly lintem.
+- Lokální HTTP test s vlastní databází ověřil formulář v administraci, odmítnutí neplatné změny a přihlášení po přejmenování.
+- Staging Actions 45698117923 pro `70f7488` prošel. GET i POST bez přihlášení vrací 302 na přihlášení, přihlašovací stránka vrací 200. Testovací účet pro přihlášenou kontrolu stagingu nebyl dostupný.
+- Wiki reflection UPDATE: do stávajícího záznamu o vlastním hesle byl doplněn postup a ověření změny jména.
+- Produkční požadavek po ověření změny jména. Rozsah `origin/master@cf73a77` → `origin/dev@70f7488` obsahuje devět commitů a migraci 132 pro obrázky článků. Čeká na potvrzení celého rozsahu.
 
 ## Vysledek
 
-Změna vlastního přihlašovacího jména je hotová a ověřená integračními testy. Nasazení a kontrola stagingu probíhají.
+Změna vlastního přihlašovacího jména je nasazená na stagingu. Plný průchod včetně nového přihlášení prošel lokálně na izolovaném účtu.
 
 ---
 
@@ -59,7 +387,8 @@ Doporuceny model: Sol - Změna CC příjemců rozšiřuje přístup k resetovac�
 - [x] Ověřit existující formulář, obnovu, SMTP a ochranu nastavení příjemců.
 - [x] Napojit obnovu na uložené CC a zpřístupnit změnu hesla v hlavní navigaci.
 - [x] Ověřit změnu i obnovu hesla v izolovaných testech a aktualizovat dokumentaci.
-- [-] Připravit commit na dev a ověřit staging.
+- [x] Připravit commit na dev a ověřit nasazení a veřejné routy na stagingu.
+- [ ] Ověřit skutečné doručení testovacího resetu a přihlášení testovacím účtem na stagingu, až budou k dispozici potvrzené testovací schránky a účet.
 
 ## Poznamky
 
@@ -67,6 +396,7 @@ Doporuceny model: Sol - Změna CC příjemců rozšiřuje přístup k resetovac�
 - Pracovní větev je dev. Složka artifacts/ patří k dřívější práci.
 - Obnova čte hlavní adresu a CC jediným dotazem. Neplatné CC zastaví žádost před vytvořením tokenu. Nastavení vysvětluje oprávnění každého příjemce obnovy.
 - Obnova (22 kontrol), změna hesla (12), ochrana nastavení (13), archiv (24), SMTP, parser adres a nastavení prošly. Test změny hesla nyní očekává i existující počet spam záznamů.
+- Staging Actions 45695253062 pro commit 437bc31 skončil úspěšně. Přihlášení a obnova vracejí HTTP 200, obnova zobrazuje nové informace pro CC a pro neexistující login vrací obecnou odpověď. Změna hesla bez přihlášení vrací 302 na přihlášení.
 
 ## Vysledek
 

@@ -75,6 +75,7 @@ class DemoContentSeeder
         $portfolioCount = $portfolioResult['entries'];
         $this->resetHomepageAutofillBlocks();
         $this->seedHomepageElegantWhiteBlocks($siteId);
+        $this->seedHomepageAboutCards($siteId);
         $reviewCount = $this->seedReviewRows($siteId);
         $this->seedCenikCards($siteId);
         $this->seedRealPricingContent($siteId);
@@ -151,6 +152,7 @@ class DemoContentSeeder
             case 'homepage':
                 $this->resetHomepageAutofillBlocks();
                 $this->seedHomepageElegantWhiteBlocks($siteId);
+                $this->seedHomepageAboutCards($siteId);
                 return ['label' => 'Obsah homepage'];
             case 'business_content':
                 $this->applyApprovedSiteDefaultsAndAboutProfile($siteId);
@@ -194,6 +196,21 @@ class DemoContentSeeder
     public function restoreRealPricingContent(int $siteId): void
     {
         $this->seedRealPricingContent($siteId);
+    }
+
+    private function seedHomepageAboutCards(int $siteId): void
+    {
+        $path = dirname(__DIR__, 2) . '/database/migrations/135_seed_homepage_about_cards.sql';
+        $sql = file_get_contents($path);
+        if ($sql === false) {
+            throw new \RuntimeException('Nelze načíst obsah homepage O nás.');
+        }
+        $this->db->prepare('SET @about_cards_site_id = ?')->execute([$siteId]);
+        try {
+            $this->db->exec($sql);
+        } finally {
+            $this->db->exec('SET @about_cards_site_id = NULL');
+        }
     }
 
     /**

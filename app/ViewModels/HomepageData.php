@@ -159,6 +159,35 @@ final class HomepageData
         ];
     }
 
+    public static function portfolioStory(array $entry, string $thumb, string $image, bool $hasHero, string $hdPoster = ''): array
+    {
+        $summary = trim((string)($entry['meta_description'] ?? ''));
+        $caption = PortfolioCaptionFormatter::fromHtml($summary !== '' ? $summary : (string)$entry['description'], 150);
+        $tags = $entry['tags'] === null ? [] : json_decode($entry['tags'], true, 32, JSON_THROW_ON_ERROR);
+        $tags = array_values(array_filter($tags, 'is_string'));
+        $tagKeys = array_map(static fn(string $tag): string => mb_strtolower($tag, 'UTF-8'), $tags);
+        $priority = ['dron', 'svatební klip', 'zásnuby', 'páry', 'svatba'];
+        $primary = array_values(array_intersect($priority, $tagKeys))[0] ?? null;
+        $surface = $hasHero ? 'hero' : 'thumbnail';
+
+        return [
+            'href' => '/' . $entry['slug'],
+            'title' => (string)$entry['title'],
+            'description' => $caption['description'],
+            'publishedAt' => (string)($entry['published_at'] ?? ''),
+            'tags' => $tagKeys,
+            'filterTags' => array_values(array_diff($tagKeys, [
+                ($entry['content_type'] ?? 'photo') === 'video' ? 'svatba' : 'svatební klip',
+            ])),
+            'badge' => $primary !== null ? $tags[array_search($primary, $tagKeys, true)] : ($tags[0] ?? ''),
+            'thumb' => $thumb,
+            'image' => $image,
+            'hdPoster' => $hdPoster,
+            'thumbPosition' => ArticleVisual::focusX($entry, 'thumbnail') . '% ' . ArticleVisual::focusY($entry, 'thumbnail') . '%',
+            'imagePosition' => ArticleVisual::focusX($entry, $surface) . '% ' . ArticleVisual::focusY($entry, $surface) . '%',
+        ];
+    }
+
     /**
      * One homepage blog card (`.hp-blog-card`). The excerpt is stripped of tags
      * and truncated to 120 display columns with an ellipsis, matching the former

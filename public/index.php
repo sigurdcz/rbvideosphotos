@@ -469,8 +469,10 @@ function tryServeDatabasePage(string $uri, bool $authenticated = false, bool $pr
             return false;
         }
 
+        $themePreviewKey = isset($_GET['theme_preview']) ? trim((string)$_GET['theme_preview']) : null;
+        $activeThemeKey = resolveActiveThemeKeyForSite($site, $themePreviewKey);
         $blocks = (new BlockRepository())->allByPage((int)$page['id']);
-        $blocks = (new HomepageContentService())->applyFallbacks($page, $blocks);
+        $blocks = (new HomepageContentService())->applyFallbacks($page, $blocks, $activeThemeKey);
         $seo = (new SeoRepository())->findByPage((int)$page['id']) ?? [];
         $mediaRepo = new MediaRepository();
         $renderer = new PageRenderer();
@@ -514,8 +516,6 @@ function tryServeDatabasePage(string $uri, bool $authenticated = false, bool $pr
         // without manifest v2 (incl. the active theme) resolve to null → the core
         // wrapper, unchanged.
         $themeKey = getThemeTemplateRegistry()->normalizePageKey((string)($page['url_path'] ?? ''));
-        $themePreviewKey = isset($_GET['theme_preview']) ? trim((string)$_GET['theme_preview']) : null;
-        $activeThemeKey = resolveActiveThemeKeyForSite($site, $themePreviewKey);
         $contentView = getThemeTemplateRegistry()->pageContentViewForSite($site, $themeKey, $themePreviewKey);
         $html = $contentView !== null
             ? \App\View\ViewFactory::forTheme($contentView['themeKey'], ['editMode' => $editMode], $contentView['viewsDir'])
@@ -1040,6 +1040,7 @@ function injectPageHeadMetadata(string $html, array $site, array $meta): string
         );
     }
 
+    $html = str_replace('</head>', $seoRenderer->renderVersionComment() . "\n</head>", $html);
     return injectFaviconLinks($html, $site);
 }
 

@@ -106,11 +106,11 @@ class HomepageContentService
         return $this->buildServicesGridHtml($siteId, $limit);
     }
 
-    public function applyFallbacks(array $page, array $blocks): array
+    public function applyFallbacks(array $page, array $blocks, ?string $themeKey = null): array
     {
         $path = trim((string)($page['url_path'] ?? ''), '/');
         $siteId = (int)($page['site_id'] ?? 0);
-        $this->currentThemeKey = $this->resolveThemeKeyForSite($siteId);
+        $this->currentThemeKey = $themeKey ?? $this->resolveThemeKeyForSite($siteId);
 
         if ($path === '') {
             $this->fillHomepageFallbacks($blocks, $siteId);
@@ -148,7 +148,6 @@ class HomepageContentService
     {
         $this->applyBlockFallback($blocks, 'sluzby_items', fn() => $this->buildServicesGridHtml($siteId, 6));
         $this->applyBlockFallback($blocks, 'sluzby_cta', fn() => $this->buildPageCtaHtml($siteId, 'sluzby'));
-        $this->applyBlockFallback($blocks, 'portfolio-tiles', fn() => $this->buildPortfolioHtml($siteId));
         $this->applyBlockFallback($blocks, 'portfolio_cta', fn() => $this->buildPageCtaHtml($siteId, 'nase-prace'));
         $this->applyBlockFallback($blocks, 'portfolio_btns', fn() => $this->buildPageCtaHtml($siteId, 'nase-prace'));
         $this->applyBlockFallback($blocks, 'cenik_body', fn() => $this->buildPricingHtml());
@@ -170,7 +169,6 @@ class HomepageContentService
 
     private function fillPortfolioFallbacks(array &$blocks, int $siteId): void
     {
-        $this->applyBlockFallback($blocks, 'portfolio-tiles', fn() => $this->buildPortfolioHtml($siteId));
         $this->refreshPortfolioTiles($blocks, $siteId);
     }
 
@@ -188,6 +186,7 @@ class HomepageContentService
             return;
         }
         unset($block);
+        $this->applyBlockFallback($blocks, 'portfolio-tiles', fn() => $this->buildPortfolioHtml($siteId));
     }
 
     private function fillBlogFallbacks(array &$blocks, int $siteId): void
@@ -369,6 +368,9 @@ class HomepageContentService
 
     private function buildPortfolioHtml(int $siteId): string
     {
+        if ($this->currentThemeKey === 'golden-bash-diagonal') {
+            return $this->buildPortfolioShowcase($siteId);
+        }
         // Homepage is a sampler, not the listing: photos and videos alternate by their
         // count ratio so the first batch (HOMEPAGE_PORTFOLIO_BATCH_SIZE) always shows
         // both. The typed number still decides the order inside each type.
@@ -414,6 +416,33 @@ class HomepageContentService
         }
 
         return $this->renderHomePartial('home-portfolio', ['tiles' => $tiles]);
+    }
+
+    private function buildPortfolioShowcase(int $siteId): string
+    {
+        $stories = [];
+        foreach ($this->portfolio->allPublished($siteId) as $entry) {
+            $videoThumb = PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''));
+            $cover = $this->portfolio->getMedia((int)$entry['id'], 1)[0] ?? null;
+            $thumbnail = ArticleVisual::media($entry, 'thumbnail');
+            $heroMedia = ArticleVisual::media($entry, 'hero');
+            $thumb = ArticleVisual::url($thumbnail);
+            $hero = ArticleVisual::previewUrl($heroMedia);
+            $coverUrl = ArticleVisual::url($cover);
+            $usesVideoPoster = $hero === '' && $thumb === '' && $videoThumb !== '';
+            $display = $hero ?: (ArticleVisual::previewUrl($thumbnail) ?: ($videoThumb ?: ArticleVisual::previewUrl($cover)));
+            $hdPoster = $usesVideoPoster ? str_replace('/hqdefault.jpg', '/maxresdefault.jpg', $videoThumb) : '';
+            $stories[] = HomepageData::portfolioStory(
+                $entry,
+                $thumb ?: ($videoThumb ?: ($coverUrl ?: ArticleVisual::url($heroMedia))),
+                $display,
+                $hero !== '',
+                $hdPoster
+            );
+        }
+        usort($stories, static fn(array $a, array $b): int => strcmp($b['publishedAt'], $a['publishedAt']));
+
+        return $this->renderHomePartial('home-portfolio-showcase', ['stories' => $stories]);
     }
 
     /**
