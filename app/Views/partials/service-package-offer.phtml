@@ -6,7 +6,7 @@
   <?php endif; ?>
   <p><a class="gb-button" href="<?= $this->e($contactUrl) ?>">Ověřit volný termín</a></p>
   <?php if ($introArticle !== null): ?>
-    <p>Přečtěte si příběh z naší práce <a href="/nase-prace#clanek-<?= $this->e($introArticle['slug']) ?>"><?= $this->e($introArticle['title']) ?></a>.</p>
+    <p>Přečtěte si příběh z naší práce <a href="/<?= $this->e($introArticle['slug']) ?>"><?= $this->e($introArticle['title']) ?></a>.</p>
   <?php endif; ?>
   <p><a href="/cenik">Porovnat balíčky</a></p>
 </section>

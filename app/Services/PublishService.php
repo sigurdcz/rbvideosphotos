@@ -661,7 +661,6 @@ HTML;
                     'subType' => $subType,
                 ],
                 'entries' => $portfolioData['entries'],
-                'introArticles' => $portfolioData['introArticles'],
                 'mixedEntries' => $portfolioData['mixedEntries'],
                 'photoEntries' => $portfolioData['photoEntries'],
                 'videoEntries' => $portfolioData['videoEntries'],

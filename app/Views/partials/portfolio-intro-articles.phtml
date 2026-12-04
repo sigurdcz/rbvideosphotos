@@ -1,7 +1,0 @@
-<?php foreach ($articles as $article): ?>
-  <article class="portfolio-intro-article" id="clanek-<?= $this->e($article['slug']) ?>">
-    <h<?= (int)$headingLevel ?>><a href="/<?= $this->e($article['slug']) ?>"<?= $this->inlineAttr('portfolio:' . $article['id'] . ':title') ?>><?= $this->e($article['title']) ?></a></h<?= (int)$headingLevel ?>>
-    <?php if (!empty($article['meta_description'])): ?><p><?= $this->e($article['meta_description']) ?></p><?php endif; ?>
-    <a class="gb-button" href="/<?= $this->e($article['slug']) ?>">Přečíst příběh <span aria-hidden="true">→</span></a>
-  </article>
-<?php endforeach; ?>

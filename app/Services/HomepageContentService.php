@@ -376,15 +376,11 @@ class HomepageContentService
         // both. The typed number still decides the order inside each type.
         $published = $this->portfolio->allPublished($siteId);
         $entries = PortfolioRepository::interleaveTypes(array_filter($published, static fn(array $entry): bool => empty($entry['is_intro_article'])));
-        $intro = $this->renderHomePartial('portfolio-intro-articles', [
-            'articles' => array_filter($published, static fn(array $entry): bool => !empty($entry['is_intro_article'])),
-            'headingLevel' => 3,
-        ]);
         if (!ThemeTemplateRegistry::isGoldenBashFamily($this->currentThemeKey)) {
             $entries = array_slice($entries, 0, self::HOMEPAGE_PORTFOLIO_BATCH_SIZE);
         }
         if (empty($entries)) {
-            return $intro;
+            return '';
         }
 
         $tiles = [];
@@ -420,7 +416,7 @@ class HomepageContentService
             $tiles[] = HomepageData::portfolioTile($entry, $thumb, $hasVideo, $photoData, $videoEmbedUrl);
         }
 
-        return $intro . $this->renderHomePartial('home-portfolio', ['tiles' => $tiles]);
+        return $this->renderHomePartial('home-portfolio', ['tiles' => $tiles]);
     }
 
     private function buildPortfolioShowcase(int $siteId): string

@@ -890,7 +890,7 @@ Opakovany marketingovy obsah patri do `shared_sections` (`site_id`, stabilni `se
 
 `portfolio_entries.content_type` rozlisuje `photo` a `video`. Live i publish listing tvori samostatnou Fotogalerii a Videogalerii a radi `content_type ASC, sort_order ASC, id ASC`. Migrace odvozuje typ existujicich zaznamu z `video_url`, takze obsah neztraci.
 
-Příznak `portfolio_entries.is_intro_article` umístí publikovanou práci do výchozího hlavního panelu homepage přehledu Golden Bash Diagonal. Článek je součástí navigace a filtry ho nevedou jako klip. Na /nase-prace má vlastní odkaz nad galeriemi. Live detail i samostatný export při tomto příznaku vynechají přehrávač a VideoObject. Zdrojové video zůstává u záznamu pro editory.
+Příznak `portfolio_entries.is_intro_article` umístí publikovanou práci do výchozího hlavního panelu homepage přehledu Golden Bash Diagonal. Článek je součástí navigace a filtry ho nevedou jako klip. Stránka /nase-prace zobrazuje přehled galerií a videí. Live detail i samostatný export při tomto příznaku vynechají přehrávač a VideoObject. Zdrojové video zůstává u záznamu pro editory.
 
 Volitelný blok `service_package_id` zapíná nabídku balíčku na detailu služby. Live i publish použijí jméno, cenu, jednotku a rozsah z publikovaného ceníku daného webu. Odkaz na ukázku míří na první zveřejněný úvodní článek v portfoliu, pokud existuje. `/kontakt?balicek=…` předá formuláři ID a server při odeslání načte jméno a cenu z téhož zdroje. Přímý vstup do ceníku začíná na vrchu stránky.
 
