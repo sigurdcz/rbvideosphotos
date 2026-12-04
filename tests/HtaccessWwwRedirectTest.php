@@ -13,6 +13,11 @@ function register_htaccess_www_redirect_tests(callable $test, callable $assert):
 
         foreach (['/.htaccess', '/public/.htaccess'] as $path) {
             $content = (string)file_get_contents($root . $path);
+            $legacyRule = 'RewriteCond %{HTTP_HOST} ^(?:www\\.)?((?:staging\\.)?rbvideosphotos\\.cz)$ [NC]' . "\n"
+                . 'RewriteRule ^reference/?$ https://%1/nase-prace [R=301,L,NE]';
+            $normalized = str_replace("\r\n", "\n", $content);
+            $assert(str_contains($normalized, $legacyRule));
+            $assert(strpos($normalized, $legacyRule) < strpos($normalized, $requiredCondition));
             $assert(substr_count($content, 'RewriteEngine On') === 1);
             $assert(str_contains($content, $requiredCondition));
             $assert(str_contains($content, $requiredRule));
