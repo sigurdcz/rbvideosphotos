@@ -59,15 +59,20 @@ class PageRepository
         return $row ?: null;
     }
 
-    public function findPublishedByUrlPath(string $urlPath): ?array
+    public function findPublishedByUrlPath(string $urlPath, ?int $siteId = null): ?array
     {
+        $siteFilter = $siteId !== null ? ' AND site_id = ?' : '';
         $stmt = $this->db->prepare(
             "SELECT * FROM pages
-             WHERE status = 'published' AND url_path IN (?, ?, ?)
+             WHERE status = 'published' AND url_path IN (?, ?, ?){$siteFilter}
              ORDER BY id ASC
              LIMIT 1"
         );
-        $stmt->execute($this->urlPathVariants($urlPath));
+        $params = $this->urlPathVariants($urlPath);
+        if ($siteId !== null) {
+            $params[] = $siteId;
+        }
+        $stmt->execute($params);
         $row = $stmt->fetch();
         return $row ?: null;
     }

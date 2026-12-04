@@ -1,5 +1,6 @@
 <?php $groups = [['id' => 'fotogalerie', 'title' => 'Fotogalerie', 'entries' => $photoEntries ?? []], ['id' => 'videogalerie', 'title' => 'Videogalerie', 'entries' => $videoEntries ?? []]]; ?>
 <section class="pf-hero"><div class="container"><h1<?= $this->inlineAttr($hero['titleKey'], $hero['titleType']) ?>><?= $this->e($hero['title']) ?></h1><p<?= $this->inlineAttr($hero['subKey'], $hero['subType']) ?>><?= $this->e($hero['sub']) ?></p></div></section>
+<?php if (!empty($introArticles)): ?><div class="container"><?= $this->partial('partials/portfolio-intro-articles', ['articles' => $introArticles, 'headingLevel' => 2]) ?></div><?php endif; ?>
 <?php foreach ($groups as $group): ?>
 <section class="grid-wrap portfolio-media-group" id="<?= $this->e($group['id']) ?>"><div class="container"><h2 class="portfolio-media-group__title"><?= $this->e($group['title']) ?></h2><div class="pt-grid">
 <?php if ($group['entries'] === []): ?><p class="pt-empty">V teto kategorii zatim neni publikovany obsah.</p><?php else: foreach ($group['entries'] as $entry): ?>

@@ -38,10 +38,19 @@ function register_portfolio_video_schema_tests(callable $test, callable $assert)
             $assert(str_contains(file_get_contents(dirname(__DIR__) . '/' . $file), 'PortfolioVideoSchema::build('));
         }
     });
+    $test('introductory portfolio articles keep the source video out of public video metadata', static function () use ($assert): void {
+        $schema = \App\Services\PortfolioVideoSchema::build(
+            ['domain' => 'https://example.test'],
+            ['is_intro_article' => 1, 'video_url' => 'https://www.youtube.com/watch?v=E29Cz-B2UdA'],
+            'https://example.test/example'
+        );
+        $assert($schema === []);
+    });
+
     $test('standalone export contains usable video metadata for its displayed first video', static function () use ($assert): void {
         $repo = new class extends \App\Repositories\PortfolioRepository {
             public function __construct() {}
-            public function getMedia(int $portfolioId): array { return []; }
+            public function getMedia(int $portfolioId, ?int $limit = null): array { return []; }
             public function getVideos(int $portfolioId): array {
                 return [['url' => 'https://youtu.be/su0hKnBnCKw', 'embed_url' => 'https://www.youtube.com/embed/su0hKnBnCKw']];
             }

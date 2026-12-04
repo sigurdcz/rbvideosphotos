@@ -4,6 +4,7 @@
   <h1<?= $this->inlineAttr($hero['titleKey'], $hero['titleType']) ?>><?= $this->e($hero['title']) ?></h1>
   <p class="lead"<?= $this->inlineAttr($hero['subKey'], $hero['subType']) ?>><?= $this->e($hero['sub']) ?></p>
 </div></div></section>
+<?php if (!empty($introArticles)): ?><div class="wrap"><?= $this->partial('partials/portfolio-intro-articles', ['articles' => $introArticles, 'headingLevel' => 2]) ?></div><?php endif; ?>
 <section class="premium-list-section"><div class="wrap"><div class="tiles tiles-4 premium-list-grid"><?php foreach ($entries as $index => $entry): ?>
   <a class="tile<?= $index === 0 || $index % 7 === 0 ? ' tile-w2' : '' ?>" href="/<?= $this->e($entry['slug']) ?>" style="padding:0">
     <div class="ph premium-media premium-media--film" style="--premium-media-height:250px">

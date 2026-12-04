@@ -68,6 +68,7 @@ class SeoRenderer
             ? $this->normalizeUrl($schemaImageUrl, $site, $pageUrl)
             : null;
         $schemaPayload = $this->buildSchemaPayload($seo, $site, $canonical, $ogImageUrl, $schemaImageUrlNormalized);
+        $definesBusiness = ($schemaPayload['@type'] ?? null) === 'LocalBusiness';
         if ($schemaPayload !== null) {
             $encoded = json_encode(
                 $schemaPayload,
@@ -80,9 +81,12 @@ class SeoRenderer
                 | JSON_HEX_QUOT
             );
             $schemaJson = is_string($encoded) ? $encoded : '{}';
-            $lines[] = '<script type="application/ld+json">' . "\n" . $schemaJson . "\n</script>";
+            $lines[] = '<script type="application/ld+json"' . ($definesBusiness ? ' data-cms-organization-schema' : '') . '>'
+                . "\n" . $schemaJson . "\n</script>";
         }
-        $lines[] = $this->renderOrganizationSchema($site, $ogImageUrl);
+        if (!$definesBusiness) {
+            $lines[] = $this->renderOrganizationSchema($site, $ogImageUrl);
+        }
 
         $lines[] = $this->renderConsentRuntime($site);
         $lines[] = $this->renderTrackingRuntime($site);
@@ -128,15 +132,9 @@ class SeoRenderer
         if (!empty($contact['email'])) {
             $payload['email'] = trim((string)$contact['email']);
         }
-        $street = trim((string)($contact['address_1'] ?? ''));
-        $locality = trim((string)($contact['address_2'] ?? ''));
-        if ($street !== '' || $locality !== '') {
-            $payload['address'] = array_filter([
-                '@type' => 'PostalAddress',
-                'streetAddress' => $street,
-                'addressLocality' => $locality,
-                'addressCountry' => 'CZ',
-            ], static fn(string $value): bool => $value !== '');
+        $address = $this->addressNode((string)($contact['address_1'] ?? ''), (string)($contact['address_2'] ?? ''));
+        if ($address !== null) {
+            $payload['address'] = $address;
         }
         $payload['areaServed'] = self::AREA_SERVED;
         $sameAs = [];
@@ -290,6 +288,10 @@ HTML;
 
         if ($type === 'LocalBusiness') {
             $domain = rtrim(trim((string)($site['domain'] ?? '')), '/');
+            $siteName = trim((string)($site['name'] ?? ''));
+            if ($siteName !== '' && rtrim($canonical, '/') === $domain) {
+                $node['name'] = $siteName;
+            }
             $organizationId = ($domain !== '' ? $domain : '') . '/#organization';
             $node['@id'] = $organizationId;
             $node['areaServed'] = self::AREA_SERVED;

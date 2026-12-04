@@ -31,8 +31,13 @@ final class PortfolioListingData
     {
         $repo = new PortfolioRepository();
         $entries = [];
+        $introArticles = [];
 
         foreach ($repo->allPublished($siteId) as $entry) {
+            if (!empty($entry['is_intro_article'])) {
+                $introArticles[] = $entry;
+                continue;
+            }
             $photos = $repo->getMedia((int)$entry['id']);
             $hasVideo = !empty($entry['video_url']);
             $thumb = $hasVideo ? PortfolioRepository::youtubeThumbnail((string)$entry['video_url']) : '';
@@ -87,6 +92,7 @@ final class PortfolioListingData
 
         return [
             'entries' => $entries,
+            'introArticles' => $introArticles,
             // A handful of photos followed by a video, repeating - the single
             // "Vše" grid the theme filters client-side, not grouped by type.
             'mixedEntries' => PortfolioRepository::interleaveByContentType($entries),

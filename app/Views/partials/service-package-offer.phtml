@@ -1,0 +1,8 @@
+<section class="svc-package" aria-labelledby="sluzba-balicek">
+  <h2 id="sluzba-balicek"><?= $this->e($package['title']) ?></h2>
+  <p><strong><?= $this->e($package['price']) ?></strong><?= $package['unit'] !== '' ? ' · ' . $this->e($package['unit']) : '' ?></p>
+  <?php if ($package['features'] !== []): ?>
+    <ul><?php foreach ($package['features'] as $feature): ?><li><?= $this->e($feature) ?></li><?php endforeach; ?></ul>
+  <?php endif; ?>
+  <p><a href="<?= $this->e($contactUrl) ?>">Ověřit volný termín pro tento balíček</a> · <a href="/cenik">Porovnat balíčky</a></p>
+</section>

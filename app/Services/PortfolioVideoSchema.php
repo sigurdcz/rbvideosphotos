@@ -13,7 +13,7 @@ final class PortfolioVideoSchema
     public static function build(array $site, array $entry, string $canonical, ?string $imageUrl = null): array
     {
         $videoUrl = trim((string)($entry['video_url'] ?? ''));
-        if ($videoUrl === '') {
+        if ($videoUrl === '' || !empty($entry['is_intro_article'])) {
             return [];
         }
 

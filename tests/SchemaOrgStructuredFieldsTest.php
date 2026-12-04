@@ -92,7 +92,7 @@ function register_schema_org_structured_fields_tests(callable $test, callable $a
             null
         );
 
-        $openTag = '<script type="application/ld+json">';
+        $openTag = '<script type="application/ld+json" data-cms-organization-schema>';
         $start = strpos($html, $openTag);
         $assert($start !== false, 'Missing page-level JSON-LD block.');
         $offset = $start + strlen($openTag);

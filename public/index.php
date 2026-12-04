@@ -9,7 +9,6 @@
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-use App\Domain\PricingPackageCatalog;
 use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Env;
@@ -2206,6 +2205,7 @@ function tryServePortfolioPage(string $uri, bool $detailOnly = false): bool
                 'subType' => $heroSubType,
             ],
             'entries' => $portfolioData['entries'],
+            'introArticles' => $portfolioData['introArticles'],
             'mixedEntries' => $portfolioData['mixedEntries'],
             'photoEntries' => $portfolioData['photoEntries'],
             'videoEntries' => $portfolioData['videoEntries'],
@@ -2529,7 +2529,7 @@ function tryServeKontaktPage(): bool
     $kontaktCss = rtrim((string)file_get_contents(ViewFactory::base() . '/app/Views/assets/kontakt.css'), "\n");
 
     $packageId = isset($_GET['balicek']) ? (string) $_GET['balicek'] : null;
-    $kontaktData = KontaktPageData::forSite((int)$site['id'], $csrfToken, $sentState, $packageId);
+    $kontaktData = KontaktPageData::forSite((int)$site['id'], $csrfToken, $sentState, $packageId, $page ? (int)$page['id'] : null);
 
     $renderer   = new PageRenderer();
     $nav        = resolveThemeNav($site, false);
@@ -2911,7 +2911,7 @@ try {
         $shootingType = trim($_POST['shooting_type'] ?? '');
         $eventPlace = trim((string) ($_POST['event_place'] ?? ''));
         $selectedPackageId = trim((string) ($_POST['selected_package_id'] ?? ''));
-        $selectedPackage = PricingPackageCatalog::resolve($selectedPackageId);
+        $selectedPackage = \App\ViewModels\CenikPageData::contactSelection((int)($site['id'] ?? 0), $selectedPackageId);
         $invalidPackageSelection = $selectedPackageId !== '' && $selectedPackage === null;
         $message = trim($_POST['message']       ?? '');
         $privacyConsent = !empty($_POST['privacy_consent']);

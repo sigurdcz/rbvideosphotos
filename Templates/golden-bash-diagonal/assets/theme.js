@@ -326,7 +326,6 @@
     }
     initWorkGallery();
     initPortfolioTabs();
-    initCenikAutoScroll();
     return;
   }
 
@@ -870,19 +869,6 @@
     }
   });
 
-  function initCenikAutoScroll() {
-    var section = document.querySelector('.gb-cenik-packages');
-    if (!section || window.location.hash) return;
-    var featured = section.querySelector('.ckp-card--featured');
-    if (!featured) return;
-    window.requestAnimationFrame(function () {
-      featured.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'center'
-      });
-    });
-  }
-
   function initPortfolioTabs() {
     var tabList = document.querySelector('.gb-portfolio-tabs');
     var grid = document.querySelector('[data-portfolio-grid]');
@@ -1174,5 +1160,4 @@
   }
   initPortfolioTabs();
   initWorkGallery();
-  initCenikAutoScroll();
 })();

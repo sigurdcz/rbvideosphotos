@@ -374,12 +374,17 @@ class HomepageContentService
         // Homepage is a sampler, not the listing: photos and videos alternate by their
         // count ratio so the first batch (HOMEPAGE_PORTFOLIO_BATCH_SIZE) always shows
         // both. The typed number still decides the order inside each type.
-        $entries = PortfolioRepository::interleaveTypes($this->portfolio->allPublished($siteId));
+        $published = $this->portfolio->allPublished($siteId);
+        $entries = PortfolioRepository::interleaveTypes(array_filter($published, static fn(array $entry): bool => empty($entry['is_intro_article'])));
+        $intro = $this->renderHomePartial('portfolio-intro-articles', [
+            'articles' => array_filter($published, static fn(array $entry): bool => !empty($entry['is_intro_article'])),
+            'headingLevel' => 3,
+        ]);
         if (!ThemeTemplateRegistry::isGoldenBashFamily($this->currentThemeKey)) {
             $entries = array_slice($entries, 0, self::HOMEPAGE_PORTFOLIO_BATCH_SIZE);
         }
         if (empty($entries)) {
-            return '';
+            return $intro;
         }
 
         $tiles = [];
@@ -415,13 +420,18 @@ class HomepageContentService
             $tiles[] = HomepageData::portfolioTile($entry, $thumb, $hasVideo, $photoData, $videoEmbedUrl);
         }
 
-        return $this->renderHomePartial('home-portfolio', ['tiles' => $tiles]);
+        return $intro . $this->renderHomePartial('home-portfolio', ['tiles' => $tiles]);
     }
 
     private function buildPortfolioShowcase(int $siteId): string
     {
         $stories = [];
+        $introArticles = [];
         foreach ($this->portfolio->allPublished($siteId) as $entry) {
+            if (!empty($entry['is_intro_article'])) {
+                $introArticles[] = $entry;
+                continue;
+            }
             $videoThumb = PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''));
             $cover = $this->portfolio->getMedia((int)$entry['id'], 1)[0] ?? null;
             $thumbnail = ArticleVisual::media($entry, 'thumbnail');
@@ -442,7 +452,7 @@ class HomepageContentService
         }
         usort($stories, static fn(array $a, array $b): int => strcmp($b['publishedAt'], $a['publishedAt']));
 
-        return $this->renderHomePartial('home-portfolio-showcase', ['stories' => $stories]);
+        return $this->renderHomePartial('home-portfolio-showcase', ['stories' => $stories, 'introArticles' => $introArticles]);
     }
 
     /**

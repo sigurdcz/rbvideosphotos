@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Render;
 
+use App\Core\Logger;
 use App\View\ViewFactory;
 use App\ViewModels\CenikPageData;
 
@@ -29,6 +30,45 @@ use App\ViewModels\CenikPageData;
  */
 final class CenikPageRenderer
 {
+    public static function injectServiceOffer(string $html, array $blocks, int $siteId, ?string $themeKey): string
+    {
+        $id = HomepageSectionRenderer::blockContent($blocks, 'service_package_id');
+        if ($id === '') {
+            return $html;
+        }
+        $package = CenikPageData::packageForSite($siteId, $id);
+        $contactUrl = '/kontakt?balicek=' . rawurlencode($id) . '#kontakt-form';
+        if ($package === null) {
+            Logger::warning('pricing', 'The service package is unavailable in the published price list.', ['site_id' => $siteId, 'package_id' => $id]);
+            $offer = '<p>Balíček momentálně nemá zveřejněnou cenu. <a href="/cenik">Zobrazit aktuální ceník</a></p>';
+        } else {
+            $offer = ViewFactory::forTheme($themeKey)->render('partials/service-package-offer', [
+                'package' => $package,
+                'contactUrl' => $contactUrl,
+            ]);
+        }
+        $updated = preg_replace_callback(
+            '~<div\b[^>]*\bclass="[^"]*\bsvc-detail\b[^"]*"[^>]*>~i',
+            static fn(array $match): string => $match[0] . $offer,
+            $html,
+            1,
+            $count
+        );
+        if ($count === 0 || $updated === null) {
+            Logger::warning('pricing', 'No service detail container was found for the configured offer.', ['site_id' => $siteId, 'package_id' => $id]);
+            return $html;
+        }
+        if ($package === null) {
+            return $updated;
+        }
+
+        return preg_replace_callback(
+            '~(<div class="svc-actions">\s*<a href=")/kontakt(")~i',
+            static fn(array $match): string => $match[1] . $contactUrl . $match[2],
+            $updated
+        ) ?? $updated;
+    }
+
     /**
      * $editMode is threaded in explicitly: unlike the routes that build their own
      * ViewFactory (blog/portfolio listings), /cenik is rendered from inside the

@@ -11,6 +11,7 @@ $filters = [
 $uniqueTags = array_map('array_unique', array_column($stories, 'filterTags'));
 $counts = array_count_values(array_merge([], ...$uniqueTags));
 ?>
+<?= $this->partial('partials/portfolio-intro-articles', ['articles' => $introArticles ?? [], 'headingLevel' => 3]) ?>
 <div class="gb-showcase" data-work-showcase>
   <div class="gb-showcase__toolbar">
     <div class="gb-showcase__filters" role="group" aria-label="Filtrovat příběhy podle štítku">
