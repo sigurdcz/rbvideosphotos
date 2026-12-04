@@ -22,7 +22,7 @@ class PortfolioPublishService
         $mediaItems = $repo->getMedia($entry['id']);
         // Both the first and the extra videos come from one list, so the export can
         // never disagree with itself if the video_url mirror ever drifts.
-        $videos     = $repo->getVideos((int)$entry['id']);
+        $videos     = empty($entry['is_intro_article']) ? $repo->getVideos((int)$entry['id']) : [];
         $embedUrl   = $videos[0]['embed_url'] ?? null;
 
         $h  = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);

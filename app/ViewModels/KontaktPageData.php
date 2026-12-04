@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\ViewModels;
 
-use App\Domain\PricingPackageCatalog;
 use App\Domain\ContactSubmissionStatus;
+use App\Repositories\BlockRepository;
 use App\Repositories\ContactRepository;
 use App\Repositories\FaqRepository;
 use App\Repositories\SiteRepository;
@@ -32,7 +32,7 @@ final class KontaktPageData
      *   form: array{csrfToken:string, honeypotField:string, sentState:?string}
      * }
      */
-    public static function forSite(int $siteId, string $csrfToken, ?string $sentState, ?string $packageId = null): array
+    public static function forSite(int $siteId, string $csrfToken, ?string $sentState, ?string $packageId = null, ?int $pageId = null): array
     {
         $contact = ContactNormalizer::enrichContactWithLegacyBlocks($siteId, (new ContactRepository())->findBySite($siteId) ?: []);
 
@@ -73,7 +73,13 @@ final class KontaktPageData
         $site = (new SiteRepository())->findById($siteId) ?: [];
         $companyRegistrationId = trim((string)($site['company_registration_id'] ?? ''));
         if ($companyRegistrationId !== '') {
-            $contactCards[] = ['type' => 'company', 'companyRegistrationId' => $companyRegistrationId];
+            $officeBlock = $pageId ? (new BlockRepository())->findByKey($pageId, 'registered_office') : null;
+            [$officeId, $office] = array_pad(preg_split('/\R/u', trim((string)($officeBlock['content'] ?? '')), 2) ?: [], 2, '');
+            $contactCards[] = [
+                'type' => 'company',
+                'companyRegistrationId' => $companyRegistrationId,
+                'registeredOffice' => $officeId === $companyRegistrationId ? trim($office) : '',
+            ];
         }
 
         $contactCards[] = ['type' => 'note'];
@@ -94,7 +100,7 @@ final class KontaktPageData
             $faqItems = [];
         }
 
-        $selectedPackage = PricingPackageCatalog::resolve($packageId);
+        $selectedPackage = CenikPageData::contactSelection($siteId, $packageId);
         $packageSelectionInvalid = trim((string) $packageId) !== '' && $selectedPackage === null;
 
         return [

@@ -2089,9 +2089,9 @@ body.theme-golden-bash .gb-faq-tags{display:flex;flex-wrap:wrap;gap:8px}
 body.theme-golden-bash .gb-faq-tags span,body.theme-golden-bash .gb-faq-item__label{display:inline-flex;align-items:center;min-height:27px;padding:0 11px;border:1px solid #d9af69;border-radius:999px;background:#fffaf2;color:#975e0c!important;font:700 10px/1 Montserrat,sans-serif!important;letter-spacing:.1em;text-transform:uppercase}
 body.theme-golden-bash .gb-faq-listing .faq-list{gap:12px!important}
 body.theme-golden-bash .gb-faq-listing .faq-item{position:relative;padding:18px 24px!important;border:1px solid #dfd0bd!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 28px rgba(80,52,24,.055)!important;color:#211a16!important}
-body.theme-golden-bash .gb-faq-listing .gb-faq-item__label{min-height:22px;padding:0 8px;margin-bottom:8px;border-color:#ead8ba;background:#fffdf9;font-size:10px!important}
+body.theme-golden-bash .gb-faq-listing .gb-faq-item__label{justify-content:center;justify-self:start;min-height:22px;padding:0 8px;border-color:#ead8ba;background:#fffdf9;font-size:10px!important;text-align:center;white-space:nowrap}
 body.theme-golden-bash .gb-faq-listing .faq-q{min-height:40px!important;padding:0 46px 0 0!important;color:#211a16!important;font:600 20px/1.25 "Cormorant Garamond",serif!important}
-body.theme-golden-bash .gb-faq-listing .faq-q::after{position:absolute;right:0;color:#b67210!important}
+body.theme-golden-bash .gb-faq-listing .faq-q::after{position:absolute;top:50%;right:0;transform:translateY(-50%);color:#b67210!important}
 body.theme-golden-bash .gb-faq-listing .faq-a{padding:13px 0 4px!important;border-top:1px solid #eee2d2;color:#5f554c!important;font:400 12px/1.75 Montserrat,sans-serif!important}
 body.theme-golden-bash .gb-faq-listing .faq-item[open]{border-color:#c9933c!important;box-shadow:0 14px 34px rgba(126,79,18,.10)!important}
 @media(max-width:700px){
@@ -3154,9 +3154,12 @@ body.theme-golden-bash[data-cms-page-key="homepage"] .gb-portfolio-more__status{
 /* FAQ accordion: native <details> variant - answers stay readable without JS. */
 body.theme-golden-bash .gb-faq-listing .faq-q-wrap{list-style:none;cursor:pointer}
 body.theme-golden-bash .gb-faq-listing .faq-q-wrap::-webkit-details-marker{display:none}
-body.theme-golden-bash .gb-faq-listing .faq-q{display:block!important}
-body.theme-golden-bash .gb-faq-listing .gb-faq-item__label{display:inline-block}
-body.theme-golden-bash .gb-faq-listing .faq-item[open] .faq-q::after{transform:rotate(45deg)}
+body.theme-golden-bash .gb-faq-listing .faq-q{position:relative;display:grid!important;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px}
+body.theme-golden-bash .gb-faq-listing .faq-q>span:nth-child(2){overflow-wrap:anywhere}
+body.theme-golden-bash .gb-faq-listing .faq-item[open] .faq-q::after{transform:translateY(-50%) rotate(45deg)}
+@media(max-width:700px){
+  body.theme-golden-bash .gb-faq-listing .faq-q{grid-template-columns:minmax(0,1fr);gap:8px}
+}
 
 /* Homepage video contract: height-fit at every breakpoint, anchored to the right edge.
    Keep this after legacy mobile centering rules. Vimeo dimensions come from metadata. */
@@ -3483,10 +3486,9 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 }
 #nase-prace:has(.gb-showcase) .hp-section-cta a { min-height: 44px; border-radius: 6px; }
 .gb-showcase [hidden] { display: none !important; }
-.gb-showcase__toolbar, .gb-showcase__navigation, .gb-showcase__more { display: none; }
+.gb-showcase__toolbar, .gb-showcase__navigation { display: none; }
 .gb-showcase[data-ready] .gb-showcase__toolbar,
 .gb-showcase[data-ready] .gb-showcase__navigation { display: flex; }
-.gb-showcase[data-ready] .gb-showcase__more { display: block; }
 .gb-showcase__toolbar {
   align-items: center;
   flex-wrap: wrap;
@@ -3707,17 +3709,6 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 }
 .gb-showcase__arrow { width: 27px; height: 27px; color: #855212; border-color: #dfc398; }
 .gb-showcase__row:hover .gb-showcase__arrow { background: #faedda; }
-.gb-showcase__more {
-  margin: 11px auto 0;
-  padding: 8px 14px;
-  border: 1px solid #dfc398;
-  border-radius: 99px;
-  color: #744814;
-  background: transparent;
-  font: 700 10px/1.4 Montserrat, sans-serif;
-  cursor: pointer;
-}
-.gb-showcase__more:hover { background: #faedda; }
 .gb-showcase__empty { padding: 26px 0; text-align: center; }
 .gb-showcase :focus-visible { outline: 2px solid #985a14; outline-offset: 3px; }
 .gb-showcase__feature :focus-visible { outline-color: #fff1bb; }
@@ -3747,6 +3738,10 @@ body.theme-golden-bash[data-cms-page-key="homepage"] #nase-prace:has(.gb-showcas
 }
 @media (max-width: 540px) {
   .gb-showcase__feature { flex-direction: column; align-items: stretch; justify-content: end; }
+  .gb-showcase__feature[data-feature-article]::after {
+    background: linear-gradient(0deg, #15190ff2 0%, #171a11ce 68%, #171a112e 100%);
+  }
+  .gb-showcase__feature[data-feature-article] .gb-showcase__copy p { -webkit-line-clamp: unset; }
   .gb-showcase__navigation { margin-top: 9px; }
   #nase-prace .gb-showcase__image--youtube { scale: 1.78; }
 }

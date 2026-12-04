@@ -56,7 +56,8 @@ function register_og_image_settings_tests(callable $test, callable $assert): voi
         $assert(!str_contains($html, '"image": "https://example.test/media/og/twitter.webp"'));
         $assert(str_contains($html, 'data-cms-organization-schema'));
         $ogUsageCount = substr_count($html, 'https://example.test/media/og/facebook.webp');
-        $assert($ogUsageCount === 3, 'OG meta and both LocalBusiness schemas must use the same selected OG image; count=' . $ogUsageCount . '.');
+        $assert($ogUsageCount === 2, 'The OG meta tag and single LocalBusiness node must share the selected image; count=' . $ogUsageCount . '.');
+        $assert(substr_count($html, 'https://example.test/#organization') === 1, 'LocalBusiness must define the organization exactly once.');
     });
 
     $test('explicit schema image URL wins over the OG image in the JSON-LD payload', function () use ($assert): void {

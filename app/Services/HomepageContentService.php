@@ -374,7 +374,8 @@ class HomepageContentService
         // Homepage is a sampler, not the listing: photos and videos alternate by their
         // count ratio so the first batch (HOMEPAGE_PORTFOLIO_BATCH_SIZE) always shows
         // both. The typed number still decides the order inside each type.
-        $entries = PortfolioRepository::interleaveTypes($this->portfolio->allPublished($siteId));
+        $published = $this->portfolio->allPublished($siteId);
+        $entries = PortfolioRepository::interleaveTypes(array_filter($published, static fn(array $entry): bool => empty($entry['is_intro_article'])));
         if (!ThemeTemplateRegistry::isGoldenBashFamily($this->currentThemeKey)) {
             $entries = array_slice($entries, 0, self::HOMEPAGE_PORTFOLIO_BATCH_SIZE);
         }
@@ -422,7 +423,9 @@ class HomepageContentService
     {
         $stories = [];
         foreach ($this->portfolio->allPublished($siteId) as $entry) {
-            $videoThumb = PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''));
+            $videoThumb = empty($entry['is_intro_article'])
+                ? PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''))
+                : '';
             $cover = $this->portfolio->getMedia((int)$entry['id'], 1)[0] ?? null;
             $thumbnail = ArticleVisual::media($entry, 'thumbnail');
             $heroMedia = ArticleVisual::media($entry, 'hero');
@@ -440,7 +443,9 @@ class HomepageContentService
                 $hdPoster
             );
         }
-        usort($stories, static fn(array $a, array $b): int => strcmp($b['publishedAt'], $a['publishedAt']));
+        usort($stories, static fn(array $a, array $b): int =>
+            ($b['isIntro'] <=> $a['isIntro']) ?: strcmp($b['publishedAt'], $a['publishedAt'])
+        );
 
         return $this->renderHomePartial('home-portfolio-showcase', ['stories' => $stories]);
     }

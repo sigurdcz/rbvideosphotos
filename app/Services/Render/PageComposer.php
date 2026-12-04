@@ -88,6 +88,7 @@ final class PageComposer
         $html = HomepageSectionRenderer::injectHomepageThemeDataSources($html, $blocks, $isHome);
         $html = HomepageSectionRenderer::stabilizeGoldenBashHero($html, $isHome, self::themeKey($ctx));
         $html = CenikPageRenderer::inject($html, $blocks, $pageKey, self::themeKey($ctx), $editMode);
+        $html = CenikPageRenderer::injectServiceOffer($html, $blocks, (int)$site['id'], self::themeKey($ctx));
         if ($isHome && !$editMode) {
             $html = HomepageSectionRenderer::renderHomepageAboutCards($html, $blocks, self::themeKey($ctx));
         }
@@ -144,6 +145,7 @@ final class PageComposer
         $html = HomepageSectionRenderer::injectHomepageThemeDataSources($html, $blocks, $isHome);
         $html = HomepageSectionRenderer::stabilizeGoldenBashHero($html, $isHome, self::themeKey($ctx));
         $html = CenikPageRenderer::inject($html, $blocks, $pageKey, self::themeKey($ctx));
+        $html = CenikPageRenderer::injectServiceOffer($html, $blocks, (int)$site['id'], self::themeKey($ctx));
         if ($isHome) {
             $html = HomepageSectionRenderer::renderHomepageAboutCards($html, $blocks, self::themeKey($ctx));
         }

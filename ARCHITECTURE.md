@@ -19,7 +19,7 @@ Migrace 134 přidává sloupec `tags` do `blog_posts`, `portfolio_entries` a `me
 
 Homepage motivu Golden Bash Diagonal vykresluje v bloku `portfolio-tiles` publikované práce se štítky. Velký náhled upřednostňuje vlastní Hero, malé obrázky vlastní Thumbnail. Ovládání v motivu filtruje podle skutečných štítků a přepíná hlavní náhled se čtyřmi alternativami. Výchozí řazení používá datum publikace sestupně. Položky bez data jsou na konci i při řazení od nejstarších. Odkaz na detail použije slug práce. Náhled jiného motivu předává jeho klíč ještě před doplněním bloků.
 
-Homepage má pět tlačítek včetně všech příběhů. Filtr Svatby vyžaduje svatební štítek u fotogalerie a Svatební klipy odpovídají videím se štítkem klipu. Páry a Rodinné focení berou členství přímo z uložených štítků. Server používá stejná členství pro počty i pro filtrování v prohlížeči. Velký náhled upřednostňuje variantu `large` nebo originál fotografie. Pro YouTube se při přiblížení k viewportu zkusí dostupný `maxresdefault` a při chybě zůstane standardní `hqdefault`. Při rychlém přepínání se přijme pouze výsledek aktuálního výběru. Krátká animace respektuje `prefers-reduced-motion`.
+Homepage má pět tlačítek včetně všech příběhů. Filtr Svatby vyžaduje svatební štítek u fotogalerie a Svatební klipy odpovídají videím se štítkem klipu. Páry a Rodinné focení berou členství přímo z uložených štítků. Server používá stejná členství pro počty i pro filtrování v prohlížeči. Šipky v hlavním náhledu postupně procházejí všechny výsledky aktuálního filtru a boční seznam zobrazuje až čtyři další příběhy ze stejné skupiny. Odkaz pod náhledy otevírá úplný přehled prací. Velký náhled upřednostňuje variantu `large` nebo originál fotografie. Pro YouTube se při přiblížení k viewportu zkusí dostupný `maxresdefault` a při chybě zůstane standardní `hqdefault`. Při rychlém přepínání se přijme pouze výsledek aktuálního výběru. Krátká animace respektuje `prefers-reduced-motion`.
 
 ## Stack
 
@@ -880,9 +880,21 @@ Pri rozporu plati toto poradi:
 
 ## Sdilene sekce a portfolio typy
 
+Úplný publish zachovává první čas publikace CMS stránky. XML sitemap použije nejnovější známý čas změny stránky, jejích obsahových bloků nebo SEO nastavení. U blogu a portfolia používá čas původní publikace a revize záznamu. U automatických rout bez známé revize se `lastmod` vynechá. FAQ při změně veřejných otázek zaznamená revizi stránky. Databázový čas se serializuje jako W3C datum a čas s pásmem aplikace.
+
+Pozadí hero z knihovny médií používá větší odvozenou variantu téhož snímku, pokud existuje. Původní obrázek zůstává dostupný pro další použití a zachová se i jako pozadí tam, kde knihovna odvozenou variantu nemá.
+
+Portfolio může v `primary_video_facts` uložit ověřený čas nahrání pod klíčem `uploadDate`. Live i export použijí údaj jen tehdy, když uložená `embedUrl` odpovídá přehrávanému videu.
+
 Opakovany marketingovy obsah patri do `shared_sections` (`site_id`, stabilni `section_key`, `title`, validovany `content_json`, `is_active`). Migrace 065 zaklada centralni `process_cooperation`; `SharedSectionRepository` dekoduje JSON a pri neplatnych datech viditelne selze. `SharedProcessRenderer` nahradi historicke route-specific kopie jedinym DB-driven partialem. Jednorazovy obsah stranky nadale patri do `pages` a `content_blocks`.
 
 `portfolio_entries.content_type` rozlisuje `photo` a `video`. Live i publish listing tvori samostatnou Fotogalerii a Videogalerii a radi `content_type ASC, sort_order ASC, id ASC`. Migrace odvozuje typ existujicich zaznamu z `video_url`, takze obsah neztraci.
+
+Příznak `portfolio_entries.is_intro_article` umístí publikovanou práci do výchozího hlavního panelu homepage přehledu Golden Bash Diagonal. Článek je součástí navigace a filtry ho nevedou jako klip. Stránka /nase-prace zobrazuje přehled galerií a videí. Live detail i samostatný export při tomto příznaku vynechají přehrávač a VideoObject. Zdrojové video zůstává u záznamu pro editory.
+
+Volitelný blok `service_package_id` zapíná nabídku balíčku na detailu služby. Live i publish použijí jméno, cenu, jednotku a rozsah z publikovaného ceníku daného webu. Odkaz na ukázku míří na první zveřejněný úvodní článek v portfoliu, pokud existuje. `/kontakt?balicek=…` předá formuláři ID a server při odeslání načte jméno a cenu z téhož zdroje. Přímý vstup do ceníku začíná na vrchu stránky.
+
+Kontaktní adresa se bere z `contact_info`. Volitelný blok `registered_office` na kontaktu obsahuje na prvním řádku IČO a na dalších jméno a sídlo. Vykreslí se jen při shodě s IČO webu. Stránka s explicitním `LocalBusiness` publikuje právě jeden firemní uzel. Canonical homepage používá název webu a PSČ je uloženo v samostatném poli strukturované adresy.
 
 Golden Bash listing zobrazuje obe skupiny jako jeden pristupny tabovy celek. Server vyrenderuje dva odkazy s `role="tab"`, vazbou `aria-controls` a dva existujici obsahove bloky s `role="tabpanel"`; bez JavaScriptu proto zustane dostupny cely obsah. Theme JS po inicializaci vybere panel podle URL hashe, ostatni skryje, prepina je 220ms opacity/translate animaci, aktualizuje `aria-selected`, roving `tabindex` a hash pres `history.replaceState`. Klavesnice podporuje sipky, Home a End. Chybejici panel je poruseni kontraktu a inicializace se nesmi tvarit jako uspesna.
 

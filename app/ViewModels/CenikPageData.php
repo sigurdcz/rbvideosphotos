@@ -37,10 +37,33 @@ final class CenikPageData
      */
     public static function forSite(int $siteId): array
     {
-        $page = (new PageRepository())->findByUrlPath('cenik');
+        $page = (new PageRepository())->findPublishedByUrlPath('cenik', $siteId);
         $blocks = $page ? (new BlockRepository())->allByPage((int)$page['id']) : [];
 
         return self::fromBlocks($blocks);
+    }
+
+    public static function packageForSite(int $siteId, string $packageId): ?array
+    {
+        if (PricingPackageCatalog::slotForId($packageId) === 0) {
+            return null;
+        }
+        foreach (self::forSite($siteId)['packages'] as $package) {
+            if ($package['id'] === $packageId && $package['title'] !== '' && $package['price'] !== '') {
+                return $package;
+            }
+        }
+        return null;
+    }
+
+    public static function contactSelection(int $siteId, ?string $packageId): ?array
+    {
+        $package = self::packageForSite($siteId, trim((string)$packageId));
+        return $package === null ? null : [
+            'id' => $package['id'],
+            'name' => $package['title'],
+            'price' => $package['price'],
+        ];
     }
 
     /**

@@ -13,4 +13,8 @@ python -m pip install 'fonttools[woff]==4.65.0'
 python scripts/build_cormorant_italic.py downloaded-upstream.ttf
 ```
 
-CSS používá `font-display: swap`, aby se pozdě načtený řez skutečně uplatnil. `optional` může systémový font ponechat po celou návštěvu. Oba upright subsety a kompletní kurzíva jsou preloaded; swap může při pomalém načtení změnit rozměry textu, proto ověřovat geometrii a posuny layoutu. Nepotlačovat chyby stažení ani tvrdit, že samotná přítomnost souboru dokazuje jeho použití: v Chrome ověřit `CSS.getPlatformFontsForNode` a screenshot.
+CSS používá `font-display: swap`. Golden Bash načítá přednostně českou a latinskou podmnožinu kurzívy stejného řezu. Pro ostatní znaky zůstává k dispozici celý font. Při pomalém načtení ověřit skutečně použitý font, geometrii textu a posuny layoutu v Chrome.
+
+```powershell
+python -m fontTools.subset public/assets/fonts/cormorantgaramond-italic-v4.001.woff2 --output-file=public/assets/fonts/cormorantgaramond-italic-v4.001-latin-cs.woff2 --flavor=woff2 '--unicodes=U+0000-024F,U+0300-036F,U+2000-206F,U+20AC,U+2122,U+2212' '--layout-features=*' '--name-IDs=*'
+```

@@ -33,6 +33,9 @@ final class PortfolioListingData
         $entries = [];
 
         foreach ($repo->allPublished($siteId) as $entry) {
+            if (!empty($entry['is_intro_article'])) {
+                continue;
+            }
             $photos = $repo->getMedia((int)$entry['id']);
             $hasVideo = !empty($entry['video_url']);
             $thumb = $hasVideo ? PortfolioRepository::youtubeThumbnail((string)$entry['video_url']) : '';

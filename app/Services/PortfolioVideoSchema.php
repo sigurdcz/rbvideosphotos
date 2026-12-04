@@ -13,7 +13,7 @@ final class PortfolioVideoSchema
     public static function build(array $site, array $entry, string $canonical, ?string $imageUrl = null): array
     {
         $videoUrl = trim((string)($entry['video_url'] ?? ''));
-        if ($videoUrl === '') {
+        if ($videoUrl === '' || !empty($entry['is_intro_article'])) {
             return [];
         }
 
@@ -45,7 +45,18 @@ final class PortfolioVideoSchema
             'embedUrl' => PortfolioRepository::embedUrl($videoUrl),
             'thumbnailUrl' => $thumbnail,
         ];
-        if (!empty($entry['published_at'])) {
+        $facts = json_decode((string)($entry['primary_video_facts'] ?? ''), true);
+        $verifiedUpload = is_array($facts) && ($facts['embedUrl'] ?? null) === $payload['embedUrl']
+            ? trim((string)($facts['uploadDate'] ?? ''))
+            : '';
+        if ($verifiedUpload !== '') {
+            $payload['uploadDate'] = $verifiedUpload;
+        } elseif (!empty($entry['primary_video_facts'])) {
+            Logger::warning('portfolio-video-schema', 'Verified facts do not match the current video.', [
+                'portfolio_id' => $entry['id'] ?? null,
+            ]);
+        } elseif (!empty($entry['published_at'])) {
+            // Legacy entries keep their existing metadata until provider facts have been verified.
             $payload['uploadDate'] = date(DATE_ATOM, strtotime((string)$entry['published_at']));
         }
         return $payload;

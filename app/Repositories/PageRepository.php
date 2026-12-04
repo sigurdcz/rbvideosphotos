@@ -59,15 +59,20 @@ class PageRepository
         return $row ?: null;
     }
 
-    public function findPublishedByUrlPath(string $urlPath): ?array
+    public function findPublishedByUrlPath(string $urlPath, ?int $siteId = null): ?array
     {
+        $siteFilter = $siteId !== null ? ' AND site_id = ?' : '';
         $stmt = $this->db->prepare(
             "SELECT * FROM pages
-             WHERE status = 'published' AND url_path IN (?, ?, ?)
+             WHERE status = 'published' AND url_path IN (?, ?, ?){$siteFilter}
              ORDER BY id ASC
              LIMIT 1"
         );
-        $stmt->execute($this->urlPathVariants($urlPath));
+        $params = $this->urlPathVariants($urlPath);
+        if ($siteId !== null) {
+            $params[] = $siteId;
+        }
+        $stmt->execute($params);
         $row = $stmt->fetch();
         return $row ?: null;
     }
@@ -76,6 +81,20 @@ class PageRepository
     {
         $stmt = $this->db->prepare(
             "SELECT * FROM pages WHERE site_id = ? AND status = 'published' ORDER BY url_path ASC"
+        );
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll();
+    }
+
+    public function findIndexableForSitemap(int $siteId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT p.url_path, p.published_at, p.updated_at, s.updated_at AS seo_updated_at,
+                    (SELECT MAX(b.updated_at) FROM content_blocks b WHERE b.page_id = p.id) AS content_updated_at
+             FROM pages p
+             JOIN seo_settings s ON s.page_id = p.id AND s.robots_index = 1
+             WHERE p.site_id = ? AND p.status = 'published'
+             ORDER BY p.url_path ASC"
         );
         $stmt->execute([$siteId]);
         return $stmt->fetchAll();

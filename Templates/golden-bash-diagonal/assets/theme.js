@@ -326,7 +326,6 @@
     }
     initWorkGallery();
     initPortfolioTabs();
-    initCenikAutoScroll();
     return;
   }
 
@@ -463,15 +462,16 @@
       };
     });
     var image = layout.querySelector('[data-work-image]');
+    var featureCard = layout.querySelector('.gb-showcase__feature');
     var copy = layout.querySelector('.gb-showcase__copy');
     var badge = layout.querySelector('[data-work-badge]');
     var title = layout.querySelector('[data-work-title]');
     var description = layout.querySelector('[data-work-description]');
     var detail = layout.querySelector('[data-work-detail]');
+    var detailLabel = detail.querySelector('[data-work-detail-label]');
     var position = layout.querySelector('[data-work-position]');
     var prev = layout.querySelector('[data-work-prev]');
     var next = layout.querySelector('[data-work-next]');
-    var more = showcase.querySelector('[data-work-more]');
     var empty = showcase.querySelector('[data-work-empty]');
     var filter = '';
     var pageSize = 5;
@@ -541,7 +541,6 @@
       rows.forEach(function (row) { row.node.hidden = !alternatives.includes(row); });
       layout.hidden = !current;
       empty.hidden = Boolean(current);
-      more.hidden = start + pageSize >= matches.length;
       if (!current) return;
 
       if (current !== feature) {
@@ -551,6 +550,8 @@
         title.textContent = current.title;
         description.textContent = current.description;
         detail.href = current.link.getAttribute('href');
+        featureCard.toggleAttribute('data-feature-article', Boolean(data.article));
+        detailLabel.textContent = data.article ? 'Přečíst příběh' : 'Zobrazit celý příběh';
         feature = current;
         loadPreview(current, false);
         reveal(copy, [{ opacity: .62, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 160);
@@ -591,11 +592,6 @@
     next.addEventListener('click', function () {
       selected = (selected + 1) % matches.length;
       render();
-    });
-    more.addEventListener('click', function () {
-      selected = selected - selected % pageSize + pageSize;
-      render();
-      detail.focus();
     });
     rows.forEach(function (row) {
       row.link.addEventListener('click', function (event) {
@@ -681,14 +677,8 @@
   if (portfolio) {
     var showcase = portfolio.querySelector('[data-work-showcase]');
     if (!showcase) portfolio.classList.add('gb-portfolio', 'gb-portfolio-mosaic');
-    var portfolioTitle = portfolio.querySelector('.section-title');
-    var portfolioIntro = portfolio.querySelector('.section-intro');
-    if (portfolioIntro) portfolioIntro.textContent = showcase
-      ? 'Nahlédněte do skutečných příběhů,\u00a0které jsme měli tu čest zachytit. Každý je jedinečný a právě v té rozmanitosti nacházíme inspiraci.'
-      : 'Každý okamžik má svůj příběh. Prohlédněte si výběr projektů,\u00a0kde světlo,\u00a0emoce a detail tvoří nezapomenutelné vzpomínky.';
     var portfolioAction = portfolio.querySelector('.hp-section-cta a');
-    if (portfolioAction) portfolioAction.textContent = showcase ? 'Zobrazit všechny příběhy  →' : 'Zobrazit všechny práce  →';
-    if (portfolioTitle) portfolioTitle.innerHTML = 'Příběhy, <em>které inspirují</em>';
+    if (portfolioAction) portfolioAction.textContent = 'Zobrazit všechny práce  →';
     if (showcase) initPortfolioShowcase(showcase);
     else initHomepagePortfolioLoadMore(portfolio);
   }
@@ -876,19 +866,6 @@
       });
     }
   });
-
-  function initCenikAutoScroll() {
-    var section = document.querySelector('.gb-cenik-packages');
-    if (!section || window.location.hash) return;
-    var featured = section.querySelector('.ckp-card--featured');
-    if (!featured) return;
-    window.requestAnimationFrame(function () {
-      featured.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'center'
-      });
-    });
-  }
 
   function initPortfolioTabs() {
     var tabList = document.querySelector('.gb-portfolio-tabs');
@@ -1181,5 +1158,4 @@
   }
   initPortfolioTabs();
   initWorkGallery();
-  initCenikAutoScroll();
 })();

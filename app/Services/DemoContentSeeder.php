@@ -2087,7 +2087,7 @@ CSS;
             'sluzby_title' => ['Služby - nadpis', 'Jedna kamera, jeden objektiv, celý váš příběh', 10],
             'sluzby_intro' => ['Služby - úvod', 'Nejsme agentura. Jsme dva lidé, kteří u vás budou od ranních příprav po poslední tanec.', 11],
             'portfolio_title' => ['Portfolio - nadpis', 'Vybráno z posledních sezón', 30],
-            'portfolio_intro' => ['Portfolio - úvod', 'Skutečné zakázky z naší databáze Naše práce.', 31],
+            'portfolio_intro' => ['Portfolio - úvod', 'Prohlédněte si svatební filmy, svatební a párové portréty nebo rodinné fotogalerie.', 31],
             'blog_title' => ['Blog - nadpis', 'Rady před svatbou', 50],
             'blog_intro' => ['Blog - úvod', 'Praktické rady z focení a natáčení skutečných svateb.', 51],
             'faq_title' => ['FAQ - nadpis', 'Časté dotazy', 60],

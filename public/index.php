@@ -9,7 +9,6 @@
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-use App\Domain\PricingPackageCatalog;
 use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Env;
@@ -1505,7 +1504,7 @@ function injectPageHeroImage(string $html, int $pageId, array $site = []): strin
         return $html;
     }
 
-    return injectBodyCssVariableToken($html, 'theme-page-hero-image', "url('" . str_replace("'", '%27', $heroImage) . "')");
+    return \App\Services\Render\HeroMediaRenderer::injectPageBackground($html, (int)($site['id'] ?? 0), $heroImage);
 }
 
 function injectHomepageAboutVisualSource(string $html, int $pageId, int $siteId, bool $isHome): string
@@ -2371,6 +2370,8 @@ HTML;
         $html = injectBreadcrumbTrail($html, $site, breadcrumbItems($entry['title'] ?? 'Detail prace', '/' . $slug, [
             ['label' => 'Naše práce', 'url' => '/nase-prace'],
         ]));
+        $schemaEntry = $entry;
+        $schemaEntry['video_url'] = $detailData['entry']['videos'][0]['url'] ?? '';
         $html = injectPageHeadMetadata($html, $site, [
             'title' => $metaTitle,
             'description' => $detailData['entry']['meta_description'],
@@ -2379,7 +2380,7 @@ HTML;
             'og_image' => $detailData['entry']['hero_image'],
             'json_ld' => [renderPortfolioVideoJsonLd(
                 $site,
-                $entry,
+                $schemaEntry,
                 absolutePublicUrl($site, '/' . $slug),
                 $detailData['entry']['hero_image']
             )],
@@ -2529,7 +2530,7 @@ function tryServeKontaktPage(): bool
     $kontaktCss = rtrim((string)file_get_contents(ViewFactory::base() . '/app/Views/assets/kontakt.css'), "\n");
 
     $packageId = isset($_GET['balicek']) ? (string) $_GET['balicek'] : null;
-    $kontaktData = KontaktPageData::forSite((int)$site['id'], $csrfToken, $sentState, $packageId);
+    $kontaktData = KontaktPageData::forSite((int)$site['id'], $csrfToken, $sentState, $packageId, $page ? (int)$page['id'] : null);
 
     $renderer   = new PageRenderer();
     $nav        = resolveThemeNav($site, false);
@@ -2911,7 +2912,7 @@ try {
         $shootingType = trim($_POST['shooting_type'] ?? '');
         $eventPlace = trim((string) ($_POST['event_place'] ?? ''));
         $selectedPackageId = trim((string) ($_POST['selected_package_id'] ?? ''));
-        $selectedPackage = PricingPackageCatalog::resolve($selectedPackageId);
+        $selectedPackage = \App\ViewModels\CenikPageData::contactSelection((int)($site['id'] ?? 0), $selectedPackageId);
         $invalidPackageSelection = $selectedPackageId !== '' && $selectedPackage === null;
         $message = trim($_POST['message']       ?? '');
         $privacyConsent = !empty($_POST['privacy_consent']);
