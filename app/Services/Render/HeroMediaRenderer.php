@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Render;
 
+use App\Core\Logger;
+use App\Repositories\MediaRepository;
+use App\Services\HeroVideoMediaLookup;
 /**
  * Canonical hero media builders (image/video markup, embed URLs, hero style guard).
  *
@@ -13,6 +16,33 @@ namespace App\Services\Render;
  */
 final class HeroMediaRenderer
 {
+    public static function injectPageBackground(string $html, int $siteId, string $url): string
+    {
+        $storagePath = str_starts_with($url, '/media/') ? HeroVideoMediaLookup::storagePath($url) : '';
+        if ($siteId > 0 && $storagePath !== '') {
+            try {
+                $repo = new MediaRepository();
+                $image = $repo->findByStoragePath($siteId, $storagePath);
+                $variant = $image ? $repo->variantByFormat((int)$image['id'], 'large') : null;
+                if (!empty($variant['path'])) {
+                    $url = MediaUrlResolver::publicMediaUrl((string)$variant['path']);
+                }
+            } catch (\Throwable $error) {
+                // The original authored image remains valid if the derivative lookup fails.
+                Logger::warning('hero-media', 'Could not load a background image variant.', [
+                    'site_id' => $siteId,
+                    'error' => $error->getMessage(),
+                ]);
+            }
+        }
+
+        return MarkupNormalizer::injectBodyCssVariableToken(
+            $html,
+            'theme-page-hero-image',
+            "url('" . str_replace("'", '%27', $url) . "')"
+        );
+    }
+
     public static function buildHeroImageHtml(string $imageUrl): string
     {
         // Rendered by app/Views/partials/hero.phtml (empty imageUrl => empty output).

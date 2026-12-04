@@ -1504,7 +1504,7 @@ function injectPageHeroImage(string $html, int $pageId, array $site = []): strin
         return $html;
     }
 
-    return injectBodyCssVariableToken($html, 'theme-page-hero-image', "url('" . str_replace("'", '%27', $heroImage) . "')");
+    return \App\Services\Render\HeroMediaRenderer::injectPageBackground($html, (int)($site['id'] ?? 0), $heroImage);
 }
 
 function injectHomepageAboutVisualSource(string $html, int $pageId, int $siteId, bool $isHome): string
@@ -2371,6 +2371,8 @@ HTML;
         $html = injectBreadcrumbTrail($html, $site, breadcrumbItems($entry['title'] ?? 'Detail prace', '/' . $slug, [
             ['label' => 'Naše práce', 'url' => '/nase-prace'],
         ]));
+        $schemaEntry = $entry;
+        $schemaEntry['video_url'] = $detailData['entry']['videos'][0]['url'] ?? '';
         $html = injectPageHeadMetadata($html, $site, [
             'title' => $metaTitle,
             'description' => $detailData['entry']['meta_description'],
@@ -2379,7 +2381,7 @@ HTML;
             'og_image' => $detailData['entry']['hero_image'],
             'json_ld' => [renderPortfolioVideoJsonLd(
                 $site,
-                $entry,
+                $schemaEntry,
                 absolutePublicUrl($site, '/' . $slug),
                 $detailData['entry']['hero_image']
             )],

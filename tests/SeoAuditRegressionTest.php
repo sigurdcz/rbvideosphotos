@@ -10,9 +10,21 @@ function register_seo_audit_regression_tests(callable $test, callable $assert): 
 
     $test('published sitemap is limited to indexable CMS pages', function () use ($assert, $root): void {
         $source = (string)file_get_contents($root . '/app/Services/PublishService.php');
-        $assert(str_contains($source, "\$indexablePages = array_values(array_filter("));
-        $assert(str_contains($source, "(int)(\$seo['robots_index'] ?? 0) === 1"));
-        $assert(str_contains($source, '$this->builtInPublicRouteSitemapItems($indexablePages)'));
+        $repository = (string)file_get_contents($root . '/app/Repositories/PageRepository.php');
+        $assert(str_contains($source, '$this->pages->findIndexableForSitemap($siteId)'));
+        $assert(str_contains($repository, 's.robots_index = 1'));
+        $assert(str_contains($source, '$this->builtInPublicRouteSitemapItems($pages)'));
+    });
+
+    $test('sitemap uses the latest recorded revision and omits unknown dates', function () use ($assert): void {
+        $xml = (new \App\Services\SitemapGenerator())->generate([
+            ['url_path' => 'edited', 'published_at' => '2026-10-12 08:00:00', 'updated_at' => '2026-10-12 08:00:00',
+                'content_updated_at' => '2026-10-14 08:52:00', 'seo_updated_at' => '2026-10-13 12:00:00'],
+            ['url_path' => 'builtin'],
+            ['url_path' => 'invalid', 'updated_at' => '2026-02-31 13:06:00'],
+        ], 'https://example.test');
+        $assert(str_contains($xml, '<lastmod>2026-10-14T08:52:00'));
+        $assert(substr_count($xml, '<lastmod>') === 1);
     });
 
     $test('live SEO head upsert removes duplicate tags instead of replacing only the first', function () use ($assert, $root): void {

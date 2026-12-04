@@ -13,10 +13,12 @@ class SitemapGenerator
         foreach ($pages as $page) {
             $path    = trim((string)($page['url_path'] ?? ''), '/');
             $loc     = $this->buildUrl($domain, $path);
-            $lastmod = date('Y-m-d', strtotime($page['published_at'] ?? $page['updated_at'] ?? 'now'));
+            $lastmod = $this->lastModified($page);
             $xml .= "  <url>\n";
             $xml .= "    <loc>" . htmlspecialchars($loc, ENT_XML1) . "</loc>\n";
-            $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+            if ($lastmod !== null) {
+                $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+            }
             $xml .= "    <changefreq>{$changefreq}</changefreq>\n";
             $xml .= "    <priority>{$priority}</priority>\n";
             $xml .= "  </url>\n";
@@ -24,6 +26,25 @@ class SitemapGenerator
 
         $xml .= '</urlset>';
         return $xml;
+    }
+
+    private function lastModified(array $page): ?string
+    {
+        $latest = null;
+        $result = null;
+        foreach (['published_at', 'updated_at', 'content_updated_at', 'seo_updated_at'] as $key) {
+            $value = trim((string)($page[$key] ?? ''));
+            $format = strlen($value) === 10 ? 'Y-m-d' : 'Y-m-d H:i:s';
+            $date = \DateTimeImmutable::createFromFormat('!' . $format, $value);
+            if ($date === false || $date->format($format) !== $value || $date->format('Y') === '0000') {
+                continue;
+            }
+            if ($latest === null || $date > $latest) {
+                $latest = $date;
+                $result = $format === 'Y-m-d' ? $value : $date->format(DATE_ATOM);
+            }
+        }
+        return $result;
     }
 
     private function buildUrl(string $domain, string $path): string

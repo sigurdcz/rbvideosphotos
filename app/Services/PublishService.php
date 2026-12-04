@@ -236,13 +236,16 @@ class PublishService implements PublishPageChrome
         $filePath = $this->resolveFilePath($page['url_path']);
         $this->ensureDir(dirname($filePath));
         $stamp = '<!-- cms: ' . Version::APP . ' published: ' . date('Y-m-d H:i:s') . " -->\n";
-        file_put_contents($filePath, $stamp . $html);
+        if (file_put_contents($filePath, $stamp . $html) === false) {
+            return ['success' => false, 'message' => 'Publikovaný soubor se nepodařilo uložit.'];
+        }
 
-        // Update page status
-        $this->pages->update($pageId, [
-            'status'       => 'published',
-            'published_at' => date('Y-m-d H:i:s'),
-        ]);
+        if ($page['status'] !== 'published' || empty($page['published_at'])) {
+            $this->pages->update($pageId, [
+                'status' => 'published',
+                'published_at' => $page['published_at'] ?: date('Y-m-d H:i:s'),
+            ]);
+        }
 
         // Regenerate sitemap and robots
         $this->regenerateSitemapAndRobots($page['site_id'], $site);
@@ -285,13 +288,10 @@ class PublishService implements PublishPageChrome
     private function regenerateSitemapAndRobots(int $siteId, array $site): void
     {
         $pages = $this->pages->findPublishedBySite($siteId);
-        $indexablePages = array_values(array_filter($pages, function (array $page): bool {
-            $seo = $this->seo->findByPage((int)$page['id']) ?? [];
-            return (int)($seo['robots_index'] ?? 0) === 1;
-        }));
+        $indexablePages = $this->pages->findIndexableForSitemap($siteId);
         $sitemapItems = $this->uniqueSitemapItems(array_merge(
             $indexablePages,
-            $this->builtInPublicRouteSitemapItems($indexablePages),
+            $this->builtInPublicRouteSitemapItems($pages),
             $this->blogPostsAsSitemapItems($siteId),
             $this->portfolioEntriesAsSitemapItems($siteId)
         ));
@@ -322,11 +322,7 @@ class PublishService implements PublishPageChrome
                 continue;
             }
 
-            $items[] = [
-                'url_path' => $path,
-                'published_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s'),
-            ];
+            $items[] = ['url_path' => $path];
         }
 
         return $items;
@@ -726,7 +722,7 @@ HTML;
             return $html;
         }
 
-        return $this->injectBodyCssVariableToken($html, 'theme-page-hero-image', "url('" . str_replace("'", '%27', $url) . "')");
+        return HeroMediaRenderer::injectPageBackground($html, (int)($site['id'] ?? 0), $url);
     }
 
     public function injectPageHeroVideo(string $html, array $site, int $pageId): string

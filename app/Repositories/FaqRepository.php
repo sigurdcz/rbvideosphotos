@@ -47,11 +47,16 @@ class FaqRepository
             $d['sort_order'] ?? 0,
             $d['is_active']  ?? 1,
         ]);
-        return (int)$this->db->lastInsertId();
+        $id = (int)$this->db->lastInsertId();
+        if (!empty($d['is_active'] ?? 1)) {
+            $this->touchFaqPage((int)$d['site_id']);
+        }
+        return $id;
     }
 
     public function update(int $id, array $d): void
     {
+        $previous = $this->findById($id);
         $stmt = $this->db->prepare(
             'UPDATE faq_items SET question=?, answer=?, sort_order=?, is_active=? WHERE id=?'
         );
@@ -62,11 +67,18 @@ class FaqRepository
             $d['is_active']  ?? 1,
             $id,
         ]);
+        if ($previous && $stmt->rowCount() > 0 && (!empty($previous['is_active']) || !empty($d['is_active']))) {
+            $this->touchFaqPage((int)$previous['site_id']);
+        }
     }
 
     public function delete(int $id): void
     {
+        $previous = $this->findById($id);
         $this->db->prepare('DELETE FROM faq_items WHERE id = ?')->execute([$id]);
+        if ($previous && !empty($previous['is_active'])) {
+            $this->touchFaqPage((int)$previous['site_id']);
+        }
     }
 
     public function replaceAllBySite(int $siteId, array $items): void
@@ -74,6 +86,8 @@ class FaqRepository
         $this->db->beginTransaction();
 
         try {
+            $publicFields = static fn(array $item): array => [$item['question'], $item['answer']];
+            $before = array_map($publicFields, $this->allActive($siteId));
             $this->db->prepare('DELETE FROM faq_items WHERE site_id = ?')->execute([$siteId]);
 
             $stmt = $this->db->prepare(
@@ -97,10 +111,20 @@ class FaqRepository
                 ]);
             }
 
+            if ($before !== array_map($publicFields, $this->allActive($siteId))) {
+                $this->touchFaqPage($siteId);
+            }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
+    }
+
+    private function touchFaqPage(int $siteId): void
+    {
+        $stmt = $this->db->prepare("UPDATE pages SET updated_at = CURRENT_TIMESTAMP
+            WHERE site_id = ? AND url_path IN ('faq', '/faq', 'faq/', '/faq/')");
+        $stmt->execute([$siteId]);
     }
 }

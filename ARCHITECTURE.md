@@ -880,6 +880,12 @@ Pri rozporu plati toto poradi:
 
 ## Sdilene sekce a portfolio typy
 
+Úplný publish zachovává první čas publikace CMS stránky. XML sitemap použije nejnovější známý čas změny stránky, jejích obsahových bloků nebo SEO nastavení. U blogu a portfolia používá čas původní publikace a revize záznamu. U automatických rout bez známé revize se `lastmod` vynechá. FAQ při změně veřejných otázek zaznamená revizi stránky. Databázový čas se serializuje jako W3C datum a čas s pásmem aplikace.
+
+Pozadí hero z knihovny médií používá větší odvozenou variantu téhož snímku, pokud existuje. Původní obrázek zůstává dostupný pro další použití a zachová se i jako pozadí tam, kde knihovna odvozenou variantu nemá.
+
+Portfolio může v `primary_video_facts` uložit ověřený čas nahrání pod klíčem `uploadDate`. Live i export použijí údaj jen tehdy, když uložená `embedUrl` odpovídá přehrávanému videu.
+
 Opakovany marketingovy obsah patri do `shared_sections` (`site_id`, stabilni `section_key`, `title`, validovany `content_json`, `is_active`). Migrace 065 zaklada centralni `process_cooperation`; `SharedSectionRepository` dekoduje JSON a pri neplatnych datech viditelne selze. `SharedProcessRenderer` nahradi historicke route-specific kopie jedinym DB-driven partialem. Jednorazovy obsah stranky nadale patri do `pages` a `content_blocks`.
 
 `portfolio_entries.content_type` rozlisuje `photo` a `video`. Live i publish listing tvori samostatnou Fotogalerii a Videogalerii a radi `content_type ASC, sort_order ASC, id ASC`. Migrace odvozuje typ existujicich zaznamu z `video_url`, takze obsah neztraci.

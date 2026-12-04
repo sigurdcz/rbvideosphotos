@@ -319,6 +319,7 @@ CREATE TABLE IF NOT EXISTS `portfolio_entries` (
   `sort_order`       INT UNSIGNED NOT NULL DEFAULT 0,
   `meta_title`       VARCHAR(255) DEFAULT NULL,
   `meta_description` VARCHAR(500) DEFAULT NULL,
+  `primary_video_facts` JSON DEFAULT NULL,
   `created_at`       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

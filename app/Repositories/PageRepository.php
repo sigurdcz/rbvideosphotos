@@ -86,6 +86,20 @@ class PageRepository
         return $stmt->fetchAll();
     }
 
+    public function findIndexableForSitemap(int $siteId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT p.url_path, p.published_at, p.updated_at, s.updated_at AS seo_updated_at,
+                    (SELECT MAX(b.updated_at) FROM content_blocks b WHERE b.page_id = p.id) AS content_updated_at
+             FROM pages p
+             JOIN seo_settings s ON s.page_id = p.id AND s.robots_index = 1
+             WHERE p.site_id = ? AND p.status = 'published'
+             ORDER BY p.url_path ASC"
+        );
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll();
+    }
+
     public function create(array $data): int
     {
         $stmt = $this->db->prepare(
