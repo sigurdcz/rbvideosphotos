@@ -17,7 +17,7 @@ final class BackupArchive
     private const FORMAT = 1;
     private const DATABASE = 'database.jsonl';
     private const MANIFEST = 'manifest.json';
-    private const MEDIA_ROOTS = ['media', 'templates'];
+    public const STORAGE_ITEMS = ['media', 'templates', 'active-theme-key.txt'];
     private const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
     private const MAX_EXPANDED_BYTES = 50 * 1024 * 1024 * 1024;
 
@@ -48,21 +48,27 @@ final class BackupArchive
                 $this->inspect($latest[0], false);
                 return null;
             }
-            return $this->create($db);
+            return $this->create($db, 'auto');
         } finally {
             fclose($lock);
         }
     }
 
-    private function create(PDO $db): string
+    public function createBeforeRestore(PDO $db): string
     {
-        $name = 'auto-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5)) . '.zip';
+        $this->ensureDirectory($this->directory);
+        return $this->create($db, 'before-restore');
+    }
+
+    private function create(PDO $db, string $kind): string
+    {
+        $name = $kind . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5)) . '.zip';
         $partial = $this->directory . '/' . $name . '.part';
         $database = $partial . '.db';
         try {
             (new DatabaseSnapshot())->write($db, $database);
             $files = [self::DATABASE => $database];
-            foreach (self::MEDIA_ROOTS as $root) {
+            foreach (['media', 'templates'] as $root) {
                 $path = $this->storage . '/' . $root;
                 if (is_link($path)) {
                     throw new RuntimeException('Adresář zálohy je symbolický odkaz.');
@@ -151,7 +157,7 @@ final class BackupArchive
 
     public function path(string $name): string
     {
-        if (!preg_match('/\A(?:auto|upload)-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}\.zip\z/', $name)) {
+        if (!preg_match('/\A(?:auto|upload|before-restore)-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}\.zip\z/', $name)) {
             throw new RuntimeException('Neplatný název zálohy.');
         }
         $path = $this->directory . '/' . $name;
@@ -159,6 +165,13 @@ final class BackupArchive
             throw new RuntimeException('Záloha nebyla nalezena.');
         }
         return $path;
+    }
+
+    public function delete(string $name): void
+    {
+        if (!unlink($this->path($name))) {
+            throw new RuntimeException('Zálohu se nepodařilo smazat.');
+        }
     }
 
     public function listing(): array
@@ -207,37 +220,63 @@ final class BackupArchive
             if ($db->query('SHOW FULL TABLES')->fetch(PDO::FETCH_NUM) !== false) {
                 throw new RuntimeException('Cílová databáze musí být prázdná.');
             }
-            $this->ensureDirectory($recoveryStorage);
-            foreach ($manifest['files'] as $entry => $info) {
-                $input = $zip->getStream($entry);
-                if ($input === false) {
-                    throw new RuntimeException('Položku ZIPu nelze otevřít.');
-                }
-                try {
-                    if ($entry === self::DATABASE) {
-                        (new DatabaseSnapshot())->restore($db, $input);
-                        continue;
-                    }
-                    $destination = $recoveryStorage . '/' . substr($entry, strlen('storage/'));
-                    $this->ensureDirectory(dirname($destination));
-                    $out = fopen($destination, 'xb');
-                    if ($out === false) {
-                        throw new RuntimeException('Soubor obnovy nelze vytvořit.');
-                    }
-                    try {
-                        if (stream_copy_to_stream($input, $out) !== $info['bytes'] || !fflush($out)) {
-                            throw new RuntimeException('Zápis souboru při obnově selhal.');
-                        }
-                    } finally {
-                        fclose($out);
-                    }
-                } finally {
-                    fclose($input);
-                }
+            $input = $zip->getStream(self::DATABASE);
+            if ($input === false) {
+                throw new RuntimeException('Databázový výpis nelze otevřít.');
             }
+            try {
+                (new DatabaseSnapshot())->restore($db, $input);
+            } finally {
+                fclose($input);
+            }
+            $this->extract($zip, $manifest, $recoveryStorage);
             return $manifest;
         } finally {
             $zip->close();
+        }
+    }
+
+    public function prepareRestore(string $name, string $storage): string
+    {
+        $zip = $this->open($this->path($name));
+        try {
+            $manifest = $this->readManifest($zip, true);
+            $this->extract($zip, $manifest, $storage, true);
+            return $storage . '/' . self::DATABASE;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private function extract(ZipArchive $zip, array $manifest, string $directory, bool $includeDatabase = false): void
+    {
+        $this->ensureDirectory($directory);
+        foreach ($manifest['files'] as $entry => $info) {
+            if ($entry === self::DATABASE && !$includeDatabase) {
+                continue;
+            }
+            $relative = $entry === self::DATABASE ? $entry : substr($entry, strlen('storage/'));
+            $destination = $directory . '/' . $relative;
+            $this->ensureDirectory(dirname($destination));
+            $input = $zip->getStream($entry);
+            if ($input === false) {
+                throw new RuntimeException('Položku ZIPu nelze otevřít.');
+            }
+            try {
+                $out = fopen($destination, 'xb');
+                if ($out === false) {
+                    throw new RuntimeException('Soubor obnovy nelze vytvořit.');
+                }
+                try {
+                    if (stream_copy_to_stream($input, $out) !== $info['bytes'] || !fflush($out)) {
+                        throw new RuntimeException('Zápis souboru při obnově selhal.');
+                    }
+                } finally {
+                    fclose($out);
+                }
+            } finally {
+                fclose($input);
+            }
         }
     }
 

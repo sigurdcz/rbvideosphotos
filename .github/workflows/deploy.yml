@@ -52,6 +52,7 @@ jobs:
             --exclude='storage/media/' \
             --exclude='storage/published/' \
             --exclude='storage/backups/' \
+            --exclude='storage/.backup-restore.*' \
             --exclude='storage/active-theme-key.txt' \
             --exclude='public/assets/generated/' \
             --exclude='vendor/bin/' \
@@ -90,5 +91,6 @@ jobs:
             **/storage/media/**
             **/storage/published/**
             **/storage/backups/**
+            **/storage/.backup-restore.*
             **/storage/active-theme-key.txt
             **/public/assets/generated/**

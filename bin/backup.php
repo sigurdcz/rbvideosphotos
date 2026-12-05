@@ -22,6 +22,7 @@ try {
     $archive = new BackupArchive($root . '/storage', $root . '/storage/backups');
     switch ($command) {
         case 'daily':
+            $backupRestoreLock = \App\Services\Backup\RestoreLock::guard($root . '/storage');
             $name = $archive->createDaily(Database::createConnection());
             echo $name === null ? "Denní záloha už existuje.\n" : "Vytvořeno: $name\n";
             break;

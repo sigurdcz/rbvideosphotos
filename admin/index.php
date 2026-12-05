@@ -12,6 +12,7 @@ use App\Core\Router;
 use App\Core\Runtime;
 
 Env::load(BASE_PATH . '/.env');
+$backupRestoreLock = \App\Services\Backup\RestoreLock::guard(BASE_PATH . '/storage');
 
 header('Content-Type: text/html; charset=UTF-8');
 
@@ -119,6 +120,9 @@ try {
     $router->get('/admin/backups', 'BackupController', 'index');
     $router->post('/admin/backups/upload', 'BackupController', 'upload');
     $router->get('/admin/backups/download', 'BackupController', 'download');
+    $router->get('/admin/backups/confirm', 'BackupController', 'confirm');
+    $router->post('/admin/backups/delete', 'BackupController', 'delete');
+    $router->post('/admin/backups/restore', 'BackupController', 'restore');
 
     // RFC 9116 security.txt
     $router->get('/admin/security-txt',         'SecurityTxtController', 'index');

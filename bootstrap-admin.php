@@ -12,6 +12,7 @@ use App\Core\SecurityHeaders;
 use App\Services\InitialAdminService;
 
 Env::load(__DIR__ . '/.env');
+$backupRestoreLock = \App\Services\Backup\RestoreLock::guard(__DIR__ . '/storage');
 SecurityHeaders::send();
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');

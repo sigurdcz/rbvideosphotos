@@ -16,26 +16,32 @@
     <?php else: ?>
         <div class="table-scroll" role="region" aria-label="Archiv záloh" tabindex="0">
         <table class="table">
-            <thead><tr><th>Archiv</th><th>Vytvořeno (UTC)</th><th>Verze CMS</th><th>Formát</th><th>Velikost</th><th>Stažení</th></tr></thead>
+            <thead><tr><th>Archiv</th><th>Vytvořeno (UTC)</th><th>Verze CMS</th><th>Formát</th><th>Velikost</th><th>Akce</th></tr></thead>
             <tbody>
             <?php foreach ($entries as $entry): ?>
                 <tr>
                     <td><?= htmlspecialchars($entry['name']) ?></td>
                     <?php if (isset($entry['error'])): ?>
-                        <td colspan="5"><?= htmlspecialchars($entry['error']) ?></td>
+                        <td colspan="4"><?= htmlspecialchars($entry['error']) ?></td>
                     <?php else: ?>
                         <td><?= htmlspecialchars($entry['manifest']['created_at']) ?></td>
                         <td><?= htmlspecialchars($entry['manifest']['system_version']) ?></td>
                         <td><?= (int) $entry['manifest']['format_version'] ?></td>
                         <td><?= number_format($entry['bytes'] / 1048576, 2, ',', ' ') ?> MiB</td>
-                        <td><a class="btn btn-sm btn-secondary" href="/admin/backups/download?file=<?= rawurlencode($entry['name']) ?>">Stáhnout ZIP</a></td>
                     <?php endif; ?>
+                    <td>
+                        <?php if (!isset($entry['error'])): ?>
+                        <a class="btn btn-sm btn-secondary" href="/admin/backups/download?file=<?= rawurlencode($entry['name']) ?>">Stáhnout ZIP</a>
+                        <a class="btn btn-sm btn-secondary" href="/admin/backups/confirm?action=restore&amp;file=<?= rawurlencode($entry['name']) ?>">Obnovit</a>
+                        <?php endif; ?>
+                        <a class="btn btn-sm btn-danger" href="/admin/backups/confirm?action=delete&amp;file=<?= rawurlencode($entry['name']) ?>">Smazat</a>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
         </div>
     <?php endif; ?>
-    <p>Nahráním se ZIP uloží do archivu. Obnova používá samostatnou databázi a složku pro obnovené soubory.</p>
+    <p>Nahráním se ZIP uloží do archivu. Obnovu spustíte u vybraného ZIPu.</p>
 <?php endif; ?>
 <?php $slot = ob_get_clean(); require __DIR__ . '/../layouts/main.php'; ?>

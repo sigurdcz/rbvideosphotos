@@ -62,6 +62,12 @@ První skutečný běh ověřte v **Zálohy** v CMS. Zobrazí se čas UTC, verze
 
 ### Obnova ze zálohy
 
+V administraci otevřete **Zálohy → Obnovit** u zvoleného ZIPu a potvrďte obnovu. CMS nejprve ověří ZIP, uloží záchranný archiv `before-restore-*.zip`, obnoví obsah a soubory a spustí úplnou publikaci. Během zápisu vrací dynamické stránky HTTP 503. Současné účty, hesla, žádosti o reset a historie migrací zůstávají zachované. Obnova z administrace vyžaduje odpovídající databázové schéma a shodný web. Obnovu na jiné schéma nebo na jinou doménu připravte přes CLI.
+
+Akce **Smazat** otevře samostatné potvrzení a po jeho odeslání smaže vybraný ZIP.
+
+Pokud se proces přeruší při výměně souborů nebo nelze potvrdit výsledek commitu, `storage/.backup-restore.pending` ponechá web v režimu údržby. V souboru je název pracovního adresáře a záchranného ZIPu. Nejprve ověřte stav databáze a souborů. V případě nejasností obnovte záchranný ZIP do oddělené instalace podle následujícího postupu. Příznak údržby odstraňte až po ověření konzistentního webu.
+
 1. Připravte novou prázdnou databázi, účet s přístupem pouze do ní a nový adresář pro soubory mimo strom běžící instalace. Obnovujte pouze vlastní důvěryhodné ZIPy. Kontrolní součet odhalí poškození souboru, ale neprokazuje původ archivu.
 2. Do prostředí příkazu zadejte `BACKUP_RESTORE_DB_HOST`, volitelný `BACKUP_RESTORE_DB_PORT`, `BACKUP_RESTORE_DB_NAME`, `BACKUP_RESTORE_DB_USER` a `BACKUP_RESTORE_DB_PASS`.
 

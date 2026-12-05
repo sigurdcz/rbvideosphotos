@@ -512,7 +512,7 @@ Stranka muze mit vlastni `hero_video`, `hero_video_tablet` a `hero_video_mobile`
 
 `bin/backup.php` běží z CLI. Pod zámkem uloží jeden automatický ZIP za den UTC do `storage/backups/` a hotový soubor zveřejní v interním archivu atomickým přejmenováním. `DatabaseSnapshot` čte InnoDB v transakci s opakovatelným čtením. `BackupArchive` přidává média, vlastní soubory šablon a manifest s verzemi a SHA-256. Soubory a databázová transakce nemají společný snapshot. Záloha, při které se soubor změnil mezi kontrolním součtem a zápisem, neprojde ověřením.
 
-`BackupController` umožňuje administrátorovi nahrát, zkontrolovat a stáhnout ZIP. Obnova používá CLI, explicitní čtečku archivního formátu a prázdnou cílovou databázi. Výstup souborů směřuje mimo existující instalaci. Po obnovení historického schématu se používají běžné append-only migrace a publish. [Provoz zálohování](DEPLOYMENT.md#denní-zálohy-cms)
+`BackupController` umožňuje administrátorovi nahrát a stáhnout ZIP, po potvrzení jej smazat nebo obnovit kompatibilní archiv do současné instalace. `LiveRestore` připraví soubory soukromě, získá výhradní zámek a vytvoří záchranný archiv. V jedné transakci na sdíleném DB připojení nahradí obsah bez spuštění DDL ze ZIPu a obnoví soubory a publish výstupy přejmenováním. Ověří shodu schématu, identitu webu a cizí klíče, zachová účty a historii migrací. Před potvrzením transakce spustí `PublishService`. Při chybě vrátí databázi i původní soubory. Při tvrdém přerušení drží web v údržbě stavový soubor. CLI nadále umožňuje obnovit historické schéma do prázdné DB a složky mimo existující instalaci. [Provoz zálohování](DEPLOYMENT.md#denní-zálohy-cms)
 
 ## Publish pipeline
 
