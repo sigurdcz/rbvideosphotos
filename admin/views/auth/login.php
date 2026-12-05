@@ -20,11 +20,12 @@
       <input type="hidden" name="_csrf" value="<?= htmlspecialchars($_csrfToken) ?>">
       <div class="form-group">
         <label for="email">Přihlašovací jméno</label>
-        <input type="text" id="email" name="email" maxlength="255" required autofocus autocomplete="username">
+        <input type="text" id="email" name="email" maxlength="255" value="<?= htmlspecialchars($recoveredLogin ?? '', ENT_QUOTES, 'UTF-8') ?>" required<?= empty($recoveredLogin) ? ' autofocus' : '' ?> autocomplete="username">
       </div>
       <div class="form-group">
         <label for="password">Heslo</label>
-        <input type="password" id="password" name="password" required autocomplete="current-password">
+        <input type="password" id="password" name="password" required<?= empty($recoveredLogin) ? '' : ' autofocus aria-describedby="recovery-login-hint"' ?> autocomplete="current-password">
+        <?php if (!empty($recoveredLogin)): ?><small id="recovery-login-hint">Pokud prohlížeč vyplní uložené heslo, přepište ho právě nastaveným heslem.</small><?php endif; ?>
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">Přihlásit se</button>
     </form>

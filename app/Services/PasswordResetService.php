@@ -55,7 +55,12 @@ final class PasswordResetService
         }
     }
 
-    public function reset(string $token, string $password): void
+    public function accountForToken(string $token): ?string
+    {
+        return $this->findTokenAccount($token)['email'] ?? null;
+    }
+
+    public function reset(string $token, string $password): string
     {
         if (!preg_match('/^[a-f0-9]{64}$/D', $token)) {
             throw new RuntimeException('Odkaz je neplatný nebo již vypršel.');
@@ -67,16 +72,28 @@ final class PasswordResetService
         $this->db->beginTransaction();
         try {
             // The lock makes simultaneous submissions single use as well.
-            $stmt = $this->db->prepare('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ? FOR UPDATE');
-            $stmt->execute([hash('sha256', $token), gmdate('Y-m-d H:i:s')]);
-            $id = $stmt->fetchColumn();
-            if ($id === false) { throw new RuntimeException('Odkaz je neplatný nebo již vypršel.'); }
+            $account = $this->findTokenAccount($token, true);
+            if ($account === null) { throw new RuntimeException('Odkaz je neplatný nebo již vypršel.'); }
+            $id = $account['id'];
             $this->db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$passwordHash, $id]);
             $this->db->prepare('DELETE FROM password_resets WHERE user_id = ?')->execute([$id]);
             $this->db->commit();
+            return $account['email'];
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) { $this->db->rollBack(); }
             throw $e;
         }
+    }
+
+    private function findTokenAccount(string $token, bool $lock = false): ?array
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            return null;
+        }
+        $sql = 'SELECT u.id, u.email FROM password_resets p JOIN users u ON u.id = p.user_id'
+            . ' WHERE p.token_hash = ? AND p.expires_at > ?' . ($lock ? ' FOR UPDATE' : '');
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([hash('sha256', $token), gmdate('Y-m-d H:i:s')]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 }
