@@ -116,6 +116,10 @@ try {
     $router->post('/admin/settings/update','SettingsController', 'update');
     $router->post('/admin/settings/spam-test','SettingsController', 'testSpam');
 
+    $router->get('/admin/backups', 'BackupController', 'index');
+    $router->post('/admin/backups/upload', 'BackupController', 'upload');
+    $router->get('/admin/backups/download', 'BackupController', 'download');
+
     // RFC 9116 security.txt
     $router->get('/admin/security-txt',         'SecurityTxtController', 'index');
     $router->post('/admin/security-txt/update', 'SecurityTxtController', 'update');

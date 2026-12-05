@@ -3,6 +3,7 @@
 /storage/cache/
 /storage/logs/
 /storage/published/
+/storage/backups/
 /storage/active-theme-key.txt
 /storage/database.sqlite
 /storage/*.sqlite

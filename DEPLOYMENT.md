@@ -48,6 +48,32 @@ Po nasazení spusťte append-only migraci **122_create_tracking_events.sql** chr
 
 Staging ověření: po analytickém/marketingovém souhlasu vyvolejte například klik na telefon, v Network ověřte `POST /api/tracking-event` s HTTP 204 a v **Analytika → Události** počet `phone_click`. Request body smí obsahovat jen `e`, `p`, `a`; nesmí obsahovat telefon ani `event_label`. **GTM → Eventy** ukazuje počet za posledních 30 dní. Lokální počet potvrzuje dispatch z webu, ne přijetí GA4. Data se čistí po 14 měsících stejným lazy mechanismem jako `site_visits`.
 
+## Denní zálohy CMS
+
+Zálohy se ukládají do soukromého `storage/backups/` na disku hostingu. ZIP obsahuje databázové tabulky a historii migrací, nahraná média, vlastní soubory šablon z `storage/templates/` a stav aktivní šablony. Publikované stránky a cache se po obnově vytvoří znovu. Kód aplikace je v Gitu a konfigurační soubor `.env` zůstává samostatný. Archiv obsahuje citlivá databázová data, proto se stahuje jen z administrace a FTP deployment tento adresář vynechává.
+
+V Active24 založte v **Pokročilá konfigurace → CRON úlohy** úlohu typu PHP skript pro `bin/backup.php`. Použijte správnou relativní cestu pro konkrétní web a PHP 8.1 nebo novější s `pdo_mysql` a `zip`. Úlohu lze spouštět denně nebo každých 15 minut pro opakování po chybě. Skript vytvoří nejvýše jednu úspěšnou automatickou zálohu za den UTC. Automatické mazání není zapnuté. PHP CLI s výchozí akcí, nebo při spouštění z konzole:
+
+```sh
+php /cesta/k/instalaci/bin/backup.php daily
+```
+
+První skutečný běh ověřte v **Zálohy** v CMS. Zobrazí se čas UTC, verze CMS, číslo formátu, velikost a odkaz pro stažení. Nahrání ověří ZIP i kontrolní součty a přidá kopii do archivu. Maximální velikost nahrání v prohlížeči určuje konfigurace hostingu (`upload_max_filesize` a `post_max_size`).
+
+### Obnova ze zálohy
+
+1. Připravte novou prázdnou databázi, účet s přístupem pouze do ní a nový adresář pro soubory mimo strom běžící instalace. Obnovujte pouze vlastní důvěryhodné ZIPy. Kontrolní součet odhalí poškození souboru, ale neprokazuje původ archivu.
+2. Do prostředí příkazu zadejte `BACKUP_RESTORE_DB_HOST`, volitelný `BACKUP_RESTORE_DB_PORT`, `BACKUP_RESTORE_DB_NAME`, `BACKUP_RESTORE_DB_USER` a `BACKUP_RESTORE_DB_PASS`.
+
+```sh
+php bin/backup.php check /cesta/archiv.zip
+php bin/backup.php restore /cesta/archiv.zip /mimo-web/novy-adresar
+```
+
+3. Připojte obnovenou databázi a zkopírujte obnovené soubory do `storage/` samostatné obnovovací instalace, použijte její vlastní `.env`, spusťte existující migrace pro cílovou revizi a úplný publish. Do přepnutí webu zůstává běžící instalace nezměněná. Po chybě obnovy zvolte nový prázdný cíl. Rozpracovaný cíl nepřipojujte k webu.
+
+`manifest.json` obsahuje nezávislé `format_version` a `system_version`. ZIPy vytvořené od prvního vydání vstupují do čtečky formátu 1 i po změně verze CMS. Změny formátu vyžadují nový případ ve směrovači a zachování čtečky formátu 1. Neznámé verze a ZIPy mimo tento formát se odmítnou. [CRON úlohy Active24](https://www.active24.cz/centrum-napovedy/cron-ulohy)
+
 ## Health monitoring a cron
 
 Po nasazeni aplikuj append-only migraci **110_create_health_checks.sql**. Do serveroveho `.env` lze explicitne pridat:

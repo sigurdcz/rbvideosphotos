@@ -508,6 +508,12 @@ Admin (`/admin`) ma vlastni vzhled a pravidlo se ho netyka.
 
 Stranka muze mit vlastni `hero_video`, `hero_video_tablet` a `hero_video_mobile`. Pokud nema zadne, frontend pouzije vychozi sadu ze `sites` (kazda sirka zvlast, prazdne pole = zadne video; podrobnosti v sekci o pastech). Hlavni a Demo seed nastavuji `default_hero_poster_url` na nahranou fotografii `svatba-nevesta-zenich-polibek-kamenna-zed.webp`; homepage default video pouziva Vimeo `1229273025` pro desktop i tablet a Vimeo `1228952734` do 700 px; tabletova varianta (`default_hero_video_url_tablet`) je zamerne prazdna (NULL), takze tablet pada na desktopove video (seed, Demo seed, handler migrace 087 i migrace 100). Priorita je strankove video, homepage default video, strankova foto, site default poster a nakonec site default video.
 
+## Zálohy a obnova
+
+`bin/backup.php` běží z CLI. Pod zámkem uloží jeden automatický ZIP za den UTC do `storage/backups/` a hotový soubor zveřejní v interním archivu atomickým přejmenováním. `DatabaseSnapshot` čte InnoDB v transakci s opakovatelným čtením. `BackupArchive` přidává média, vlastní soubory šablon a manifest s verzemi a SHA-256. Soubory a databázová transakce nemají společný snapshot. Záloha, při které se soubor změnil mezi kontrolním součtem a zápisem, neprojde ověřením.
+
+`BackupController` umožňuje administrátorovi nahrát, zkontrolovat a stáhnout ZIP. Obnova používá CLI, explicitní čtečku archivního formátu a prázdnou cílovou databázi. Výstup souborů směřuje mimo existující instalaci. Po obnovení historického schématu se používají běžné append-only migrace a publish. [Provoz zálohování](DEPLOYMENT.md#denní-zálohy-cms)
+
 ## Publish pipeline
 
 Publish vrstva dela vic nez jen ulozeni textu:
