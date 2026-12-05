@@ -12,11 +12,13 @@ class AuthController extends Controller
 {
     public function loginForm(array $params): void
     {
+        header('Cache-Control: no-store');
         if (Auth::check()) {
             $this->redirect('/admin');
         }
         $this->view('auth.login', [
             'error' => $this->getFlash('error'),
+            'recoveredLogin' => $this->getFlash('recovered_login'),
         ]);
     }
 

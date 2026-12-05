@@ -3,6 +3,8 @@
 /storage/cache/
 /storage/logs/
 /storage/published/
+/storage/backups/
+/storage/.backup-restore.*
 /storage/active-theme-key.txt
 /storage/database.sqlite
 /storage/*.sqlite

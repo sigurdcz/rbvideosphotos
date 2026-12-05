@@ -9,6 +9,8 @@
 <form method="post" action="<?= $reset ? '/admin/reset-password' : '/admin/forgot-password' ?>">
 <input type="hidden" name="_csrf" value="<?= htmlspecialchars($_csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 <?php if ($reset): ?>
+<input type="hidden" name="reset_form_id" value="<?= htmlspecialchars($resetFormId, ENT_QUOTES, 'UTF-8') ?>">
+<div class="form-group"><label for="reset-login">Přihlašovací jméno účtu</label><input id="reset-login" type="text" value="<?= htmlspecialchars($login, ENT_QUOTES, 'UTF-8') ?>" autocomplete="username" readonly></div>
 <p>Zadejte nové heslo (12 až 72 bajtů; diakritika zabírá více bajtů).</p>
 <div class="form-group"><label for="password">Nové heslo</label><input id="password" name="password" type="password" minlength="12" required autocomplete="new-password"></div>
 <div class="form-group"><label for="confirmation">Heslo znovu</label><input id="confirmation" name="password_confirmation" type="password" minlength="12" required autocomplete="new-password"></div>

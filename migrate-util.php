@@ -14,6 +14,7 @@ use App\Services\ApplicationCompatibleMigrationService;
 use App\Services\PublishService;
 
 Env::load(BASE_PATH . '/.env');
+$backupRestoreLock = \App\Services\Backup\RestoreLock::guard(BASE_PATH . '/storage');
 
 $token = (string) Env::get('MIGRATE_TOKEN', '');
 if ($token === '') {

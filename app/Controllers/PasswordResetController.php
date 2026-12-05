@@ -36,8 +36,25 @@ final class PasswordResetController extends Controller
     public function newPasswordForm(array $params): void
     {
         $this->headers();
-        if (empty($_SESSION['password_reset_token'])) { $this->redirect('/admin/forgot-password'); }
-        $this->view('auth.recovery', ['reset' => true]);
+        $token = (string) ($_SESSION['password_reset_token'] ?? '');
+        try {
+            $login = $token === '' ? null : (new PasswordResetService(Database::getInstance()))->accountForToken($token);
+        } catch (\PDOException) {
+            $this->flash('error', 'Obnova selhala. Správce musí ověřit databázi.');
+            $this->redirect('/admin/forgot-password');
+        }
+        if ($login === null) {
+            unset($_SESSION['password_reset_token']);
+            if ($token !== '') {
+                $this->flash('error', 'Odkaz je neplatný nebo již vypršel. Vyžádejte si nový.');
+            }
+            $this->redirect('/admin/forgot-password');
+        }
+        $this->view('auth.recovery', [
+            'reset' => true,
+            'login' => $login,
+            'resetFormId' => hash('sha256', $token),
+        ]);
     }
     public function requestLink(array $params): void
     {
@@ -71,13 +88,19 @@ final class PasswordResetController extends Controller
     {
         $this->headers();
         $this->csrfCheck();
+        $token = (string) ($_SESSION['password_reset_token'] ?? '');
+        $formId = $_POST['reset_form_id'] ?? '';
+        if ($token === '' || !is_string($formId) || !hash_equals(hash('sha256', $token), $formId)) {
+            $this->flash('error', 'Tento formulář už není aktuální. Otevřete poslední odkaz pro obnovu.');
+            $this->redirect('/admin/forgot-password');
+        }
         $password = (string) ($_POST['password'] ?? '');
         if ($password !== (string) ($_POST['password_confirmation'] ?? '')) {
             $this->flash('error', 'Zadaná hesla se neshodují.');
             $this->redirect('/admin/new-password');
         }
         try {
-            (new PasswordResetService(Database::getInstance()))->reset((string) ($_SESSION['password_reset_token'] ?? ''), $password);
+            $login = (new PasswordResetService(Database::getInstance()))->reset($token, $password);
         } catch (\RuntimeException $e) {
             $this->flash('error', $e instanceof \PDOException ? 'Obnova selhala. Správce musí ověřit databázi.' : $e->getMessage());
             $this->redirect('/admin/new-password');
@@ -85,6 +108,7 @@ final class PasswordResetController extends Controller
         unset($_SESSION['password_reset_token']);
         Auth::logout();
         $this->flash('success', 'Heslo bylo změněno. Přihlaste se novým heslem.');
+        $this->flash('recovered_login', $login);
         $this->redirect('/admin/login');
     }
 }

@@ -2,6 +2,9 @@ Options -Indexes
 AddDefaultCharset UTF-8
 RewriteEngine On
 
+# ZIP archives and temporary database snapshots are never public.
+RewriteRule ^storage/backups(?:/|$) - [F,NC,L]
+
 # Runtime credentials must never be served as ordinary files.
 <FilesMatch "^\.env(?:\..*)?$">
   Require all denied

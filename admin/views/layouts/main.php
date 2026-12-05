@@ -41,6 +41,7 @@
       <li><a href="/admin/setup" class="<?= strpos($requestUri, '/admin/setup') === 0 ? 'active' : '' ?>">Pocatecni data</a></li>
       <?php if (($_user['role'] ?? '') === 'admin'): ?><li><a href="/admin/messages" class="<?= str_starts_with($requestUri, '/admin/messages') ? 'active' : '' ?>">E-maily a zprávy</a></li><?php endif; ?>
       <?php if (($_user['role'] ?? '') === 'admin'): ?><li><a href="/admin/analytics" class="<?= str_starts_with($requestUri, '/admin/analytics') ? 'active' : '' ?>">Analytika</a></li><?php endif; ?>
+      <?php if (($_user['role'] ?? '') === 'admin'): ?><li><a href="/admin/backups" class="<?= str_starts_with($requestUri, '/admin/backups') ? 'active' : '' ?>">Zálohy</a></li><?php endif; ?>
       <li><a href="/admin/account/password"<?= $requestUri === '/admin/account/password' ? ' class="active" aria-current="page"' : '' ?>>Změna hesla</a></li>
       <li><a href="/admin/account/username"<?= $requestUri === '/admin/account/username' ? ' class="active" aria-current="page"' : '' ?>>Změna přihlašovacího jména</a></li>
     </ul>

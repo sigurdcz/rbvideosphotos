@@ -51,6 +51,7 @@ use App\ViewModels\PortfolioListingData;
 use App\ViewModels\SluzbyPageData;
 
 Env::load(dirname(__DIR__) . '/.env');
+$backupRestoreLock = \App\Services\Backup\RestoreLock::guard(dirname(__DIR__) . '/storage');
 
 date_default_timezone_set(Config::get('app', 'timezone', 'Europe/Prague'));
 Runtime::boot('public');
