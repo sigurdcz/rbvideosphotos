@@ -126,3 +126,24 @@ jobs:
             **/storage/published/**
             **/storage/active-theme-key.txt
             **/public/assets/generated/**
+
+  verify-seo:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Setup PHP & Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: curl, dom, simplexml
+          tools: composer
+
+      - name: Install Composer dependencies (no-dev)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Verify published staging SEO
+        run: php bin/seo-smoke.php https://staging.rbvideosphotos.cz --rb

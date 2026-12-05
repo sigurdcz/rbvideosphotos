@@ -126,6 +126,7 @@ Ověření 17. 10. 2026: staging bootstrap i login HTTP 200, veřejná homepage 
 - Ověř obnovu na `/admin/forgot-password` s testovacím účtem a odkaz mířící na staging. Ověř příjem na hlavní testovací adrese i na uložených testovacích CC adresách. V menu administrace otevři **Změna hesla** a ověř přihlášení novým heslem testovacího účtu.
 - Při problému čti čerstvý `storage/logs/app-YYYY-MM-DD.log` / exception log. Sdílej pouze očištěné řádky bez tokenů. Prázdný log může znamenat nezapisovatelný adresář nebo jinou instalaci.
 - Před každou další DB aktualizací udělej zálohu. Push `dev` přenese pouze kód, pak spusť případné migrace a publish. Obnova staršího kódu sama nevrací DB; potřebuje kompatibilní schéma nebo odpovídající zálohu.
+- Po FTPS spustí samostatný job `verify-seo` příkaz `php bin/seo-smoke.php https://staging.rbvideosphotos.cz --rb`. Test čte HTTP ze stagingu a očekává produkční host v kanonických URL a sitemap. Hlídá také kontextové odkazy v HTML a obě přesměrování z `/reference`. Pokud kontrola proběhne před potřebnou migrací nebo publikací, po publikaci stačí zopakovat neúspěšný job.
 - Teprve po ověření stagingu si vyžádej souhlas uživatele s konkrétním merge do `master`. GitHub automatické slučování nepoužívej. Otevřené navazující kroky jsou v `BACKLOG.md`.
 
 ## Stav při aktivaci 16. 10. 2026

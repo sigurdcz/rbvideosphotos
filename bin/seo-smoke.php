@@ -9,10 +9,13 @@ use App\Services\SeoSmokeChecker;
 
 $baseUrl = rtrim((string) ($argv[1] ?? ''), '/');
 if (!filter_var($baseUrl, FILTER_VALIDATE_URL) || !in_array(parse_url($baseUrl, PHP_URL_SCHEME), ['http', 'https'], true)) {
-    fwrite(STDERR, "Usage: php bin/seo-smoke.php https://canonical.example [ca-bundle.pem]\n");
+    fwrite(STDERR, "Usage: php bin/seo-smoke.php https://canonical.example [ca-bundle.pem] [--rb]\n");
     exit(2);
 }
-$caBundle = trim((string) ($argv[2] ?? getenv('SEO_SMOKE_CA_BUNDLE') ?: ''));
+$options = array_slice($argv, 2);
+$rb = in_array('--rb', $options, true);
+$positionals = array_values(array_diff($options, ['--rb']));
+$caBundle = trim((string) ($positionals[0] ?? getenv('SEO_SMOKE_CA_BUNDLE') ?: ''));
 if ($caBundle !== '' && !is_readable($caBundle)) {
     fwrite(STDERR, "SEO smoke failed: CA bundle is not readable: {$caBundle}\n");
     exit(2);
@@ -22,6 +25,33 @@ $requiredPaths = [
     '/', '/sluzby', '/cenik', '/faq', '/kontakt', '/o-nas', '/hodnoceni', '/blog', '/nase-prace',
     '/svatebni-foto-video', '/rodinne-a-portretni-foceni', '/reklamni-foto-video', '/rande-a-zasnuby',
 ];
+$canonicalOrigin = null;
+$requiredLinks = [];
+$permanentRedirects = [];
+
+if ($rb) {
+    $productionOrigin = 'https://rbvideosphotos.cz';
+    $stagingOrigin = 'https://staging.rbvideosphotos.cz';
+    if (!in_array($baseUrl, [$productionOrigin, $stagingOrigin], true)) {
+        fwrite(STDERR, "SEO smoke failed: --rb requires the RB staging or production HTTPS origin.\n");
+        exit(2);
+    }
+
+    $canonicalOrigin = $productionOrigin;
+    $requiredLinks = [
+        '/nase-prace' => '/svatba-jivova-natalie-david',
+        '/svatebni-foto-video' => '/svatebni-fotograf-olomouc',
+    ];
+    $requiredPaths = [...$requiredPaths, ...array_values($requiredLinks)];
+    $legacyOrigins = $baseUrl === $productionOrigin
+        ? [$baseUrl, 'https://www.rbvideosphotos.cz']
+        : [$baseUrl];
+    foreach ($legacyOrigins as $origin) {
+        foreach (['/reference', '/reference/'] as $path) {
+            $permanentRedirects[$origin . $path] = $baseUrl . '/nase-prace';
+        }
+    }
+}
 
 $fetch = static function (string $url) use ($caBundle): array {
     $headers = [];
@@ -61,7 +91,7 @@ $fetch = static function (string $url) use ($caBundle): array {
 };
 
 try {
-    $result = (new SeoSmokeChecker($fetch))->check($baseUrl, $requiredPaths);
+    $result = (new SeoSmokeChecker($fetch))->check($baseUrl, $requiredPaths, $canonicalOrigin, $requiredLinks, $permanentRedirects);
 } catch (Throwable $error) {
     fwrite(STDERR, "SEO smoke failed: {$error->getMessage()}\n");
     exit(1);

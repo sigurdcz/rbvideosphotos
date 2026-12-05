@@ -20,11 +20,19 @@ final class SeoSmokeChecker
 
     /**
      * @param list<string> $requiredPaths
+     * @param array<string,string> $requiredLinks Source paths mapped to required main-content link destinations.
+     * @param array<string,string> $permanentRedirects Absolute legacy URLs mapped to absolute targets.
      * @return array{ok:bool,checked:int,errors:list<string>}
      */
-    public function check(string $baseUrl, array $requiredPaths): array
-    {
+    public function check(
+        string $baseUrl,
+        array $requiredPaths,
+        ?string $canonicalOrigin = null,
+        array $requiredLinks = [],
+        array $permanentRedirects = []
+    ): array {
         $baseUrl = rtrim($baseUrl, '/');
+        $canonicalOrigin = rtrim($canonicalOrigin ?? $baseUrl, '/');
         $errors = [];
         $checked = [];
         $internalLinks = [];
@@ -32,7 +40,7 @@ final class SeoSmokeChecker
         foreach ($requiredPaths as $path) {
             $url = $this->url($baseUrl, $path);
             $response = $this->fetchOnce($url, $checked);
-            $this->checkPage($url, $response, $errors);
+            $this->checkPage($url, $this->url($canonicalOrigin, $path), $response, $errors);
             $this->collectInternalLinks($baseUrl, $url, $response, $internalLinks);
         }
 
@@ -42,19 +50,20 @@ final class SeoSmokeChecker
         $sitemapSet = array_fill_keys($sitemapUrls, true);
 
         foreach ($requiredPaths as $path) {
-            $url = $this->url($baseUrl, $path);
-            if (!isset($sitemapSet[$url])) {
-                $errors[] = $url . ': missing from sitemap.xml';
+            $canonicalUrl = $this->url($canonicalOrigin, $path);
+            if (!isset($sitemapSet[$canonicalUrl])) {
+                $errors[] = $canonicalUrl . ': missing from sitemap.xml';
             }
         }
 
-        foreach ($sitemapUrls as $url) {
-            if (!$this->sameOrigin($baseUrl, $url)) {
-                $errors[] = $url . ': sitemap URL is outside the canonical origin';
+        foreach ($sitemapUrls as $canonicalUrl) {
+            if (!str_starts_with($canonicalUrl, $canonicalOrigin . '/')) {
+                $errors[] = $canonicalUrl . ': sitemap URL is outside the canonical origin';
                 continue;
             }
+            $url = $baseUrl . substr($canonicalUrl, strlen($canonicalOrigin));
             $response = $this->fetchOnce($url, $checked);
-            $this->checkPage($url, $response, $errors);
+            $this->checkPage($url, $canonicalUrl, $response, $errors);
             $this->collectInternalLinks($baseUrl, $url, $response, $internalLinks);
         }
 
@@ -62,6 +71,33 @@ final class SeoSmokeChecker
             $response = $this->fetchOnce($url, $checked);
             if ($response['status'] >= 400 || $response['status'] === 0) {
                 $errors[] = $url . ': internal link returned HTTP ' . $response['status'];
+            }
+        }
+
+        foreach ($requiredLinks as $source => $target) {
+            $url = $this->url($baseUrl, $source);
+            $response = $this->fetchOnce($url, $checked);
+            $xpath = $response['status'] === 200 ? $this->htmlXPath($response['body']) : null;
+            $found = false;
+            if ($xpath !== null) {
+                foreach ($xpath->query('//main//a[@href and normalize-space(.) != ""]') ?: [] as $anchor) {
+                    if ($anchor->getAttribute('href') === $target) {
+                        $found = true;
+                        break;
+                    }
+                }
+            }
+            if (!$found) {
+                $errors[] = $url . ': missing a text link to ' . $target . ' in main HTML';
+            }
+        }
+
+        foreach ($permanentRedirects as $source => $target) {
+            $response = $this->fetchOnce($source, $checked);
+            $location = $response['headers']['location'] ?? '';
+            if ($response['status'] !== 301 || $location !== $target) {
+                $errors[] = $source . ': expected 301 to ' . $target . ', got HTTP '
+                    . $response['status'] . ' ' . ($location === '' ? '(no Location)' : $location);
             }
         }
 
@@ -78,24 +114,19 @@ final class SeoSmokeChecker
     }
 
     /** @param array{status:int,body:string,headers:array<string,string>} $response @param list<string> $errors */
-    private function checkPage(string $url, array $response, array &$errors): void
+    private function checkPage(string $url, string $canonicalUrl, array $response, array &$errors): void
     {
         if ($response['status'] !== 200) {
             $errors[] = $url . ': expected HTTP 200, got ' . $response['status'];
             return;
         }
 
-        $dom = new DOMDocument('1.0', 'UTF-8');
-        $previous = libxml_use_internal_errors(true);
-        $loaded = $dom->loadHTML('<?xml encoding="UTF-8">' . $response['body']);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-        if (!$loaded) {
+        $xpath = $this->htmlXPath($response['body']);
+        if ($xpath === null) {
             $errors[] = $url . ': HTML cannot be parsed';
             return;
         }
 
-        $xpath = new DOMXPath($dom);
         $this->requireOneNonEmpty($xpath, '//title', 'title', $url, $errors);
         $this->requireOneNonEmpty($xpath, '//meta[translate(@name,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="description"]/@content', 'meta description', $url, $errors);
         $this->requireOneNonEmpty($xpath, '//h1', 'H1', $url, $errors);
@@ -114,8 +145,8 @@ final class SeoSmokeChecker
         }
 
         $canonical = rtrim($this->firstValue($xpath, '//link[translate(@rel,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="canonical"]/@href'), '/');
-        if ($canonical !== rtrim($url, '/')) {
-            $errors[] = $url . ': self-canonical mismatch (' . ($canonical === '' ? 'missing' : $canonical) . ')';
+        if ($canonical !== rtrim($canonicalUrl, '/')) {
+            $errors[] = $url . ': expected canonical ' . $canonicalUrl . ', got ' . ($canonical === '' ? '(missing)' : $canonical);
         }
 
         foreach ($xpath->query('//script[@type="application/ld+json"]') ?: [] as $node) {
@@ -152,15 +183,10 @@ final class SeoSmokeChecker
         if ($response['status'] !== 200 || $response['body'] === '') {
             return;
         }
-        $dom = new DOMDocument('1.0', 'UTF-8');
-        $previous = libxml_use_internal_errors(true);
-        $loaded = $dom->loadHTML('<?xml encoding="UTF-8">' . $response['body']);
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-        if (!$loaded) {
+        $xpath = $this->htmlXPath($response['body']);
+        if ($xpath === null) {
             return;
         }
-        $xpath = new DOMXPath($dom);
         foreach ($xpath->query('//a[@href]/@href') ?: [] as $node) {
             $href = trim((string) $node->nodeValue);
             if ($href === '' || str_starts_with($href, '#') || preg_match('~^(mailto|tel|javascript):~i', $href)) {
@@ -178,6 +204,16 @@ final class SeoSmokeChecker
                 $links[$url] = true;
             }
         }
+    }
+
+    private function htmlXPath(string $html): ?DOMXPath
+    {
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadHTML('<?xml encoding="UTF-8">' . $html);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        return $loaded ? new DOMXPath($dom) : null;
     }
 
     /** @param array{status:int,body:string,headers:array<string,string>} $response @param list<string> $errors @return list<string> */
