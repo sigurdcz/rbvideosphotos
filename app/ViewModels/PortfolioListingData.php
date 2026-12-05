@@ -25,15 +25,17 @@ use App\Services\Render\ArticleVisual;
 final class PortfolioListingData
 {
     /**
-     * @return array{entries: list<array{id:int,slug:string,title:string,thumb:string,has_video:bool,video_embed_url:string,excerpt:string,type_label:string,date:string,photos:list<array{url:string,alt:string}>}>}
+     * @return array{introArticle: array{slug:string,title:string}|null, entries: array, mixedEntries: array, photoEntries: array, videoEntries: array}
      */
     public static function forSite(int $siteId): array
     {
         $repo = new PortfolioRepository();
         $entries = [];
+        $introArticle = null;
 
         foreach ($repo->allPublished($siteId) as $entry) {
             if (!empty($entry['is_intro_article'])) {
+                $introArticle ??= ['slug' => (string) $entry['slug'], 'title' => (string) $entry['title']];
                 continue;
             }
             $photos = $repo->getMedia((int)$entry['id']);
@@ -89,6 +91,7 @@ final class PortfolioListingData
         }
 
         return [
+            'introArticle' => $introArticle,
             'entries' => $entries,
             // A handful of photos followed by a video, repeating - the single
             // "Vše" grid the theme filters client-side, not grouped by type.

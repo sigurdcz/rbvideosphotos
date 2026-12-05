@@ -2204,6 +2204,7 @@ function tryServePortfolioPage(string $uri, bool $detailOnly = false): bool
                 'subKey' => $heroSubKey,
                 'subType' => $heroSubType,
             ],
+            'introArticle' => $portfolioData['introArticle'],
             'entries' => $portfolioData['entries'],
             'mixedEntries' => $portfolioData['mixedEntries'],
             'photoEntries' => $portfolioData['photoEntries'],

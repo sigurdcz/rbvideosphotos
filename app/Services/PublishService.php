@@ -660,6 +660,7 @@ HTML;
                     'subKey' => $subKey,
                     'subType' => $subType,
                 ],
+                'introArticle' => $portfolioData['introArticle'],
                 'entries' => $portfolioData['entries'],
                 'mixedEntries' => $portfolioData['mixedEntries'],
                 'photoEntries' => $portfolioData['photoEntries'],

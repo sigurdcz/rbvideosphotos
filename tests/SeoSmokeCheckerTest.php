@@ -41,4 +41,29 @@ function register_seo_smoke_checker_tests(callable $test, callable $assert): voi
         $assert(str_contains($joined, 'invalid JSON-LD'));
         $assert(str_contains($joined, 'missing from sitemap.xml'));
     });
+
+    $test('SEO smoke validates staging HTML and direct redirects using the configured public canonical origin', function () use ($assert, $page): void {
+        $staging = 'https://staging.example.test';
+        $production = 'https://example.test';
+        $service = $staging . '/service';
+        $article = $staging . '/article';
+        $legacy = $staging . '/reference/';
+        $link = '<a href="/article">Read our article</a>';
+        $responses = [
+            $service => ['status' => 200, 'body' => str_replace('</body>', '<main>' . $link . '</main></body>', $page($production . '/service')), 'headers' => []],
+            $article => ['status' => 200, 'body' => $page($production . '/article'), 'headers' => []],
+            $staging . '/sitemap.xml' => ['status' => 200, 'body' => '<urlset><url><loc>' . $production . '/service</loc></url><url><loc>' . $production . '/article</loc></url></urlset>', 'headers' => []],
+            $legacy => ['status' => 301, 'body' => '', 'headers' => ['location' => $service]],
+        ];
+        $checker = new SeoSmokeChecker(static function (string $url) use (&$responses): array { return $responses[$url]; });
+        $check = static fn(): array => $checker->check($staging, ['/service'], $production, ['/service' => '/article'], [$legacy => $service]);
+        $result = $check();
+        $assert($result['ok'] && $result['checked'] === 4, implode("\n", $result['errors']));
+
+        $responses[$service]['body'] = str_replace('<main>' . $link . '</main>', '<nav>' . $link . '</nav>', $responses[$service]['body']);
+        $responses[$legacy]['headers']['location'] = $staging . '/reference';
+        $joined = implode("\n", $check()['errors']);
+        $assert(str_contains($joined, 'missing a text link to /article in main HTML'));
+        $assert(str_contains($joined, 'expected 301 to ' . $service));
+    });
 }
