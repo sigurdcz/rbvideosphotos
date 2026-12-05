@@ -17,6 +17,7 @@ final class BackupArchive
     private const FORMAT = 1;
     private const DATABASE = 'database.jsonl';
     private const MANIFEST = 'manifest.json';
+    private const NAME_SUFFIX = '-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}\.zip\z';
     public const STORAGE_ITEMS = ['media', 'templates', 'active-theme-key.txt'];
     private const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
     private const MAX_EXPANDED_BYTES = 50 * 1024 * 1024 * 1024;
@@ -30,28 +31,50 @@ final class BackupArchive
 
     public function createDaily(PDO $db): ?string
     {
+        $lock = $this->lockDaily();
+        try {
+            $entries = scandir($this->directory, SCANDIR_SORT_DESCENDING);
+            if ($entries === false) {
+                throw new RuntimeException('Archiv záloh nelze přečíst.');
+            }
+            $automatic = array_filter($entries, static fn(string $name): bool =>
+                preg_match('/\Aauto' . self::NAME_SUFFIX . '/', $name) === 1
+            );
+            $prefix = 'auto-' . gmdate('Ymd') . '-';
+            $today = array_filter($automatic, static fn(string $name): bool => str_starts_with($name, $prefix));
+            $retained = reset($today);
+            if ($retained === false) {
+                $created = $this->create($db, 'auto');
+                $retained = $created;
+            } else {
+                $created = null;
+                // Retry interrupted cleanup only after checking the archive that will remain.
+                $this->inspect($this->path($retained), count($automatic) > 1);
+            }
+            foreach ($automatic as $name) {
+                if ($name !== $retained) {
+                    $this->removeArchive($name);
+                }
+            }
+            return $created;
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    /** @return resource */
+    private function lockDaily()
+    {
         $this->ensureDirectory($this->directory);
         $lock = fopen($this->directory . '/.daily.lock', 'c');
         if ($lock === false) {
             throw new RuntimeException('Zámek zálohování nelze otevřít.');
         }
-        try {
-            if (!flock($lock, LOCK_EX | LOCK_NB)) {
-                throw new RuntimeException('Zálohování již běží nebo nelze získat zámek.');
-            }
-            $latest = glob($this->directory . '/auto-' . gmdate('Ymd') . '-*.zip', GLOB_NOSORT);
-            if ($latest === false) {
-                throw new RuntimeException('Archiv záloh nelze přečíst.');
-            }
-            if ($latest !== []) {
-                // A frequent cron can retry a failed backup without creating extra daily archives.
-                $this->inspect($latest[0], false);
-                return null;
-            }
-            return $this->create($db, 'auto');
-        } finally {
+        if (!flock($lock, LOCK_EX | LOCK_NB)) {
             fclose($lock);
+            throw new RuntimeException('Zálohování již běží nebo nelze získat zámek.');
         }
+        return $lock;
     }
 
     public function createBeforeRestore(PDO $db): string
@@ -157,7 +180,7 @@ final class BackupArchive
 
     public function path(string $name): string
     {
-        if (!preg_match('/\A(?:auto|upload|before-restore)-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}\.zip\z/', $name)) {
+        if (!preg_match('/\A(?:auto|upload|before-restore)' . self::NAME_SUFFIX . '/', $name)) {
             throw new RuntimeException('Neplatný název zálohy.');
         }
         $path = $this->directory . '/' . $name;
@@ -168,6 +191,16 @@ final class BackupArchive
     }
 
     public function delete(string $name): void
+    {
+        $lock = $this->lockDaily();
+        try {
+            $this->removeArchive($name);
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    private function removeArchive(string $name): void
     {
         if (!unlink($this->path($name))) {
             throw new RuntimeException('Zálohu se nepodařilo smazat.');

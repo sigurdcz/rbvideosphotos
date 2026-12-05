@@ -52,7 +52,7 @@ Staging ověření: po analytickém/marketingovém souhlasu vyvolejte napříkla
 
 Zálohy se ukládají do soukromého `storage/backups/` na disku hostingu. ZIP obsahuje databázové tabulky a historii migrací, nahraná média, vlastní soubory šablon z `storage/templates/` a stav aktivní šablony. Publikované stránky a cache se po obnově vytvoří znovu. Kód aplikace je v Gitu a konfigurační soubor `.env` zůstává samostatný. Archiv obsahuje citlivá databázová data, proto se stahuje jen z administrace a FTP deployment tento adresář vynechává.
 
-V Active24 založte v **Pokročilá konfigurace → CRON úlohy** úlohu typu PHP skript pro `bin/backup.php`. Použijte správnou relativní cestu pro konkrétní web a PHP 8.1 nebo novější s `pdo_mysql` a `zip`. Úlohu lze spouštět denně nebo každých 15 minut pro opakování po chybě. Skript vytvoří nejvýše jednu úspěšnou automatickou zálohu za den UTC. Automatické mazání není zapnuté. PHP CLI s výchozí akcí, nebo při spouštění z konzole:
+V Active24 založte v **Pokročilá konfigurace → CRON úlohy** úlohu typu PHP skript pro `bin/backup.php`. Použijte správnou relativní cestu pro konkrétní web a PHP 8.1 nebo novější s `pdo_mysql` a `zip`. Úlohu lze spouštět denně nebo každých 15 minut pro opakování po chybě. Skript vytvoří nejvýše jednu úspěšnou automatickou zálohu za den UTC. Po ověření a uložení nové zálohy smaže starší automatické ZIPy. Při chybě tvorby nebo ověření dosavadní zálohy zůstanou v archivu. Ručně nahrané ZIPy a zálohy před obnovou lze smazat ručně. PHP CLI s výchozí akcí, nebo při spouštění z konzole:
 
 ```sh
 php /cesta/k/instalaci/bin/backup.php daily

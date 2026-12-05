@@ -99,6 +99,35 @@ try {
     $zip->addFromString('storage/media/2026/photo.bin', 'bad');
     $zip->close();
     $reject(static fn() => $archive->inspect($damaged), 'Kontrolní součet');
+
+    $rotationDir = $base . '/rotation';
+    mkdir($rotationDir);
+    $rotation = new BackupArchive($base . '/storage', $rotationDir);
+    $older = $rotationDir . '/auto-20000101-000000-0123456789.zip';
+    $uploaded = $rotationDir . '/upload-20000101-000000-0123456789.zip';
+    $beforeRestore = $rotationDir . '/before-restore-20000101-000000-0123456789.zip';
+    foreach ([$older, $uploaded, $beforeRestore] as $copy) {
+        $assert(copy($path, $copy), 'Could not set up archive rotation fixture.');
+    }
+    $db->exec('CREATE VIEW unsupported_backup_view AS SELECT id FROM parent');
+    $reject(static fn() => $rotation->createDaily($db), 'bez databázových pohledů');
+    $db->exec('DROP VIEW unsupported_backup_view');
+    $assert(is_file($older), 'A failed backup removed the preceding archive.');
+
+    $corruptToday = $rotationDir . '/' . $name;
+    $assert(copy($damaged, $corruptToday), 'Could not set up a damaged replacement.');
+    $reject(static fn() => $rotation->createDaily($db), 'Kontrolní součet');
+    $assert(is_file($older), 'A damaged replacement removed the preceding archive.');
+    unlink($corruptToday);
+
+    $replacement = $rotation->createDaily($db);
+    $assert(is_string($replacement), 'Rotation did not create a replacement archive.');
+    $rotation->inspect($rotation->path($replacement));
+    $assert(!is_file($older) && is_file($uploaded) && is_file($beforeRestore), 'Rotation removed the wrong archives.');
+    $assert(copy($path, $older), 'Could not set up interrupted rotation.');
+    $assert($rotation->createDaily($db) === null && !is_file($older)
+        && is_file($rotation->path($replacement)), 'Rotation retry did not retain the verified daily backup.');
+
     $zip->open($damaged);
     $manifest['format_version'] = 999;
     $zip->addFromString('manifest.json', json_encode($manifest, JSON_THROW_ON_ERROR));
@@ -141,7 +170,7 @@ try {
     $liveArchive->delete($liveName);
     $reject(static fn() => $liveArchive->path($liveName), 'nebyla nalezena');
     $assert(is_file($liveArchive->path($safety)), 'Deleting a backup also removed the safety archive.');
-    echo "PASS: daily backup, format v1, isolated restore, live restore and rollback, safety archive and exact deletion.\n";
+    echo "PASS: daily backup and rotation, format v1, isolated restore, live restore and rollback, safety archive and exact deletion.\n";
 } finally {
     foreach ($created as $schema) {
         $admin->exec("DROP DATABASE `$schema`");
