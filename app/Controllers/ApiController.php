@@ -7,11 +7,13 @@ use App\Core\Env;
 use App\Core\SlugTrait;
 use App\Repositories\BlogRepository;
 use App\Repositories\ContentTagRepository;
+use App\Repositories\HealthCheckRepository;
 use App\Repositories\MediaRepository;
 use App\Repositories\PortfolioRepository;
 use App\Repositories\SiteRepository;
 use App\Services\BlogSyncService;
 use App\Services\Backup\BackupRunLog;
+use App\Services\HealthCheckService;
 use App\Services\MediaIngestionService;
 use App\Services\PortfolioPublishService;
 
@@ -22,7 +24,7 @@ class ApiController
     public function dispatch(string $uri): void
     {
         $path = rtrim(substr($uri, strlen('/api/v1')), '/');
-        if ($path === '/logs/backups') {
+        if ($path === '/logs/backups' || $path === '/logs/health') {
             header('Cache-Control: no-store');
         }
         header('Content-Type: application/json; charset=UTF-8');
@@ -44,9 +46,13 @@ class ApiController
         $method = $_SERVER['REQUEST_METHOD'];
 
         // ── Articles ──────────────────────────────────────────────────────────
-        if ($path === '/logs/backups') {
+        if ($path === '/logs/backups' || $path === '/logs/health') {
             if ($method === 'GET') {
-                $this->backupLogs();
+                if ($path === '/logs/backups') {
+                    $this->backupLogs();
+                } else {
+                    $this->healthLogs();
+                }
             } else {
                 header('Allow: GET, OPTIONS');
                 $this->methodNotAllowed();
@@ -105,6 +111,7 @@ class ApiController
                 'POST   /api/v1/media',
                 'DELETE /api/v1/media/{id}',
                 'GET    /api/v1/logs/backups',
+                'GET    /api/v1/logs/health',
             ]]);
         }
         exit;
@@ -131,6 +138,43 @@ class ApiController
         } catch (\RuntimeException | \JsonException $error) {
             http_response_code(503);
             echo json_encode(['error' => 'backup_log_unavailable']);
+        }
+    }
+
+    private function healthLogs(): void
+    {
+        $status = $_GET['status'] ?? 'all';
+        $date = $_GET['date'] ?? null;
+        $limit = filter_var($_GET['limit'] ?? 50, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 100],
+        ]);
+        $day = is_string($date) && preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $date)
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date, new \DateTimeZone('UTC'))
+            : false;
+        if (!in_array($status, ['all', 'healthy', 'unhealthy'], true) || $limit === false
+            || ($date !== null && ($day === false || $day->format('Y-m-d') !== $date
+                || (int) $day->format('Y') < 1000))) {
+            http_response_code(400);
+            echo json_encode(['error' => 'invalid_log_query']);
+            return;
+        }
+
+        try {
+            $repository = new HealthCheckRepository();
+            $site = $repository->firstSiteId();
+            $latest = $repository->recentChecks($site, 'all', null, 1)['entries'][0] ?? null;
+            $result = $repository->recentChecks($site, $status, $day ?: null, $limit);
+            $latestAt = $latest['checked_at'] ?? null;
+            $cutoff = time() - HealthCheckService::STALE_AFTER_MINUTES * 60;
+            echo json_encode([
+                'date' => $date,
+                'status' => $status,
+                'latest_checked_at' => $latestAt,
+                'stale' => $latestAt === null || strtotime($latestAt) < $cutoff,
+            ] + $result, JSON_THROW_ON_ERROR);
+        } catch (\RuntimeException | \JsonException $error) {
+            http_response_code(503);
+            echo json_encode(['error' => 'health_log_unavailable']);
         }
     }
 

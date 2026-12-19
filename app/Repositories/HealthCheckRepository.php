@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\Core\Database;
+use App\Services\HealthCheckService;
+use App\Services\HealthOutageEstimator;
 use PDO;
 
 final class HealthCheckRepository
@@ -39,6 +41,47 @@ final class HealthCheckRepository
         $stmt = $this->db->prepare('DELETE FROM health_checks WHERE checked_at < ?');
         $stmt->execute([$cutoff]);
         return $stmt->rowCount();
+    }
+
+    public function recentChecks(int $siteId, string $status, ?\DateTimeImmutable $day, int $limit): array
+    {
+        $sql = 'SELECT checked_at, status, http_status, response_time_ms, database_status, error_code, source
+                FROM health_checks WHERE site_id = ?';
+        $params = [$siteId];
+        if ($status !== 'all') {
+            $sql .= ' AND status = ?';
+            $params[] = $status;
+        }
+        if ($day !== null) {
+            $sql .= ' AND checked_at >= ? AND checked_at < ?';
+            $params[] = $day->format('Y-m-d H:i:s');
+            $params[] = $day->modify('+1 day')->format('Y-m-d H:i:s');
+        }
+        $stmt = $this->db->prepare($sql . ' ORDER BY checked_at DESC, id DESC LIMIT ' . ($limit + 1));
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $entries = array_map(static function (array $row): array {
+            $row['checked_at'] = str_replace(' ', 'T', $row['checked_at']) . 'Z';
+            $row['http_status'] = $row['http_status'] === null ? null : (int) $row['http_status'];
+            $row['response_time_ms'] = (int) $row['response_time_ms'];
+            return $row;
+        }, array_slice($rows, 0, $limit));
+        return ['entries' => $entries, 'truncated' => count($rows) > $limit];
+    }
+
+    public function recentOutages(int $siteId, int $days, \DateTimeImmutable $now): array
+    {
+        $from = $now->modify('-' . max(0, $days - 1) . ' days')->setTime(0, 0);
+        $lookback = $from->modify('-' . HealthCheckService::STALE_AFTER_MINUTES . ' minutes');
+        $stmt = $this->db->prepare(
+            'SELECT checked_at, status FROM health_checks
+             WHERE site_id = ? AND checked_at BETWEEN ? AND ? ORDER BY checked_at, id'
+        );
+        $stmt->execute([$siteId, $lookback->format('Y-m-d H:i:s'), $now->format('Y-m-d H:i:s')]);
+        $outages = HealthOutageEstimator::estimate($stmt, $now);
+        $fromTime = $from->getTimestamp();
+        $outages = array_filter($outages, static fn(array $outage): bool => $outage['last_failure'] >= $fromTime);
+        return array_slice(array_reverse($outages), 0, 20);
     }
 
     public function summary(int $siteId, int $days, \DateTimeImmutable $now): array

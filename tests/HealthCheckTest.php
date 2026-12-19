@@ -5,10 +5,56 @@ declare(strict_types=1);
 use App\Services\HealthCheckFallbackStore;
 use App\Services\HealthCheckHttpResponder;
 use App\Services\HealthCheckService;
+use App\Services\HealthOutageEstimator;
+use App\Repositories\HealthCheckRepository;
 
 function register_health_check_tests(callable $test, callable $assert): void
 {
     $root = dirname(__DIR__);
+
+    $test('outage bounds use neighboring checks and exclude monitoring gaps', function () use ($assert): void {
+        $check = static fn(string $time, string $status): array => [
+            'checked_at' => '2026-12-19 ' . $time . ':00', 'status' => $status,
+        ];
+        $checks = [
+            $check('10:00', 'healthy'), $check('10:10', 'unhealthy'),
+            $check('10:20', 'unhealthy'), $check('10:30', 'healthy'),
+            $check('10:40', 'unhealthy'), $check('11:30', 'unhealthy'),
+            $check('11:40', 'unhealthy'),
+        ];
+        $now = new DateTimeImmutable('2026-12-19T11:45:00Z');
+        $outages = HealthOutageEstimator::estimate($checks, $now);
+        $assert(count($outages) === 3);
+        $assert($outages[0]['min_seconds'] === 600 && $outages[0]['max_seconds'] === 1800);
+        $assert($outages[0]['state'] === 'recovered');
+        $assert($outages[1]['state'] === 'unknown' && $outages[1]['max_seconds'] === null);
+        $assert($outages[2]['state'] === 'ongoing' && $outages[2]['min_seconds'] === 600);
+        $assert($outages[2]['previous_healthy'] === null && $outages[2]['max_seconds'] === null);
+        $stale = HealthOutageEstimator::estimate($checks, $now->modify('+30 minutes'));
+        $assert($stale[2]['state'] === 'unknown' && $stale[2]['min_seconds'] === 600);
+    });
+
+    $test('health log filters failures by site and UTC date and reports truncation', function () use ($assert): void {
+        $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $db->exec('CREATE TABLE health_checks (
+            id INTEGER PRIMARY KEY, site_id INTEGER, checked_at TEXT, status TEXT, http_status INTEGER,
+            response_time_ms INTEGER, database_status TEXT, error_code TEXT, source TEXT
+        )');
+        $db->exec("INSERT INTO health_checks VALUES
+            (1, 1, '2026-12-19 00:00:00', 'unhealthy', NULL, 15000, 'unknown', 'network_error', 'cron'),
+            (2, 1, '2026-12-19 23:59:59', 'unhealthy', 503, 50, 'error', 'http_503', 'cron'),
+            (3, 1, '2026-12-19 23:59:59', 'healthy', 200, 30, 'ok', NULL, 'cron'),
+            (4, 1, '2026-12-20 00:00:00', 'unhealthy', 500, 35, 'unknown', 'http_500', 'cron'),
+            (5, 2, '2026-12-19 23:59:59', 'unhealthy', 502, 60, 'unknown', 'http_502', 'cron')");
+        $repo = new HealthCheckRepository($db);
+        $date = new DateTimeImmutable('2026-12-19T00:00:00Z');
+        $failures = $repo->recentChecks(1, 'unhealthy', $date, 1);
+        $assert($failures['truncated'] && count($failures['entries']) === 1);
+        $assert($failures['entries'][0]['checked_at'] === '2026-12-19T23:59:59Z');
+        $assert($failures['entries'][0]['error_code'] === 'http_503' && $failures['entries'][0]['http_status'] === 503);
+        $all = $repo->recentChecks(1, 'all', $date, 10);
+        $assert(!$all['truncated'] && array_column($all['entries'], 'error_code') === [null, 'http_503', 'network_error']);
+    });
 
     $test('health response parser accepts only a complete healthy contract', function () use ($assert): void {
         $now = new DateTimeImmutable('2026-10-21T10:00:00+02:00');
@@ -120,8 +166,10 @@ function register_health_check_tests(callable $test, callable $assert): void
             $assert(str_contains($admin, $text), 'Admin analytics missing: ' . $text);
         }
         $controller = (string) file_get_contents($root . '/app/Controllers/VisitAnalyticsController.php');
-        $assert(str_contains($controller, "['overview', 'health', 'visits']"), 'Analytics view must use a fixed allowlist.');
-        $assert(str_contains($controller, "\$view !== 'health'") && str_contains($controller, "\$view !== 'visits'"), 'Detail views must avoid unrelated analytics queries.');
+        $assert(str_contains($controller, "['overview', 'health', 'visits', 'events']"), 'Analytics view must use a fixed allowlist.');
+        foreach (['health', 'visits', 'events'] as $detail) {
+            $assert(str_contains($controller, "in_array(\$view, ['overview', '$detail'], true)"), 'Detail views must avoid unrelated analytics queries.');
+        }
     });
 
     $test('analytics renders overview and both detailed sections independently', function () use ($assert, $root): void {
@@ -145,6 +193,10 @@ function register_health_check_tests(callable $test, callable $assert): void
                 'latest' => ['status' => 'healthy', 'checked_at' => '2026-10-21 10:00:00'],
                 'daily' => [['day' => '2026-10-21', 'checks' => 10, 'unhealthy' => 0, 'uptime' => 100]],
                 'recent_failures' => [],
+                'outages' => [[
+                    'first_failure' => 1000, 'last_failure' => 1600, 'recovered_at' => 2200,
+                    'state' => 'recovered', 'min_seconds' => 600, 'max_seconds' => 1800,
+                ]],
             ];
             $eventSummary = ['events' => 12];
             $_user = ['role' => 'admin', 'email' => 'admin@example.test'];
@@ -161,6 +213,8 @@ function register_health_check_tests(callable $test, callable $assert): void
         $assert(!str_contains($overview, 'Denní zdraví') && !str_contains($overview, 'Denní návštěvy'));
         $health = $render('health');
         $assert(str_contains($health, 'Denní zdraví') && !str_contains($health, 'Denní návštěvy'));
+        $assert(str_contains($health, 'Odhad délky výpadků') && str_contains($health, '10 min až 30 min'));
+        $assert(!str_contains($overview, 'Odhad délky výpadků'));
         $visits = $render('visits');
         $assert(str_contains($visits, 'Denní návštěvy') && !str_contains($visits, 'Denní zdraví'));
         $assert(str_contains($visits, 'view=overview&amp;days=30') && str_contains($visits, 'view=health&amp;days=30'));
