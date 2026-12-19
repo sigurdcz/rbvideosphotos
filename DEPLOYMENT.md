@@ -48,17 +48,19 @@ Po nasazení spusťte append-only migraci **122_create_tracking_events.sql** chr
 
 Staging ověření: po analytickém/marketingovém souhlasu vyvolejte například klik na telefon, v Network ověřte `POST /api/tracking-event` s HTTP 204 a v **Analytika → Události** počet `phone_click`. Request body smí obsahovat jen `e`, `p`, `a`; nesmí obsahovat telefon ani `event_label`. **GTM → Eventy** ukazuje počet za posledních 30 dní. Lokální počet potvrzuje dispatch z webu, ne přijetí GA4. Data se čistí po 14 měsících stejným lazy mechanismem jako `site_visits`.
 
-## Denní zálohy CMS
+## Denní a týdenní zálohy CMS
 
 Zálohy se ukládají do soukromého `storage/backups/` na disku hostingu. ZIP obsahuje databázové tabulky a historii migrací, nahraná média, vlastní soubory šablon z `storage/templates/` a stav aktivní šablony. Publikované stránky a cache se po obnově vytvoří znovu. Kód aplikace je v Gitu a konfigurační soubor `.env` zůstává samostatný. Archiv obsahuje citlivá databázová data, proto se stahuje jen z administrace a FTP deployment tento adresář vynechává.
 
-V Active24 založte v **Pokročilá konfigurace → CRON úlohy** úlohu typu PHP skript pro `bin/backup.php`. Použijte správnou relativní cestu pro konkrétní web a PHP 8.1 nebo novější s `pdo_mysql` a `zip`. Úlohu lze spouštět denně nebo každých 15 minut pro opakování po chybě. Skript vytvoří nejvýše jednu úspěšnou automatickou zálohu za den UTC. Po ověření a uložení nové zálohy smaže starší automatické ZIPy. Při chybě tvorby nebo ověření dosavadní zálohy zůstanou v archivu. Ručně nahrané ZIPy a zálohy před obnovou lze smazat ručně. PHP CLI s výchozí akcí, nebo při spouštění z konzole:
+V Active24 založte v **Pokročilá konfigurace → CRON úlohy** úlohu typu PHP skript pro `bin/backup.php`. Použijte správnou relativní cestu pro konkrétní web a PHP 8.1 nebo novější s `pdo_mysql` a `zip`. Úlohu lze spouštět denně nebo každých 15 minut pro opakování po chybě. Skript vytvoří nejvýše jednu úspěšnou automatickou zálohu za den UTC. Po ověření a uložení nové zálohy smaže starší denní ZIPy. Při chybě tvorby nebo ověření dosavadní zálohy zůstanou v archivu. Ručně nahrané ZIPy a zálohy před obnovou lze smazat ručně. PHP CLI s výchozí akcí, nebo při spouštění z konzole:
 
 ```sh
 php /cesta/k/instalaci/bin/backup.php daily
 ```
 
-První skutečný běh ověřte v **Zálohy** v CMS. Zobrazí se čas UTC, verze CMS, číslo formátu, velikost a odkaz pro stažení. Nahrání ověří ZIP i kontrolní součty a přidá kopii do archivu. Maximální velikost nahrání v prohlížeči určuje konfigurace hostingu (`upload_max_filesize` a `post_max_size`).
+Stejný cron při prvním úspěšném běhu v každém ISO týdnu (pondělí až neděle v UTC) ověří a uloží kopii denní zálohy jako `weekly-RRRR-WTT.zip`. Rotace ponechá poslední denní zálohu a až čtyři týdenní archivy. Týdenní archivy přibývají postupně. Starší týdenní ZIP se smaže až po ověření aktuálního. Ručně nahrané ZIPy a zálohy před obnovou mají vlastní životní cyklus.
+
+První skutečný běh ověřte v **Zálohy** v CMS a případně přes `GET /api/v1/logs/backups` s API klíčem. Administrace zobrazí čas UTC, verzi CMS, číslo formátu, velikost a odkaz pro stažení. Nahrání ověří ZIP i kontrolní součty a přidá kopii do archivu. Maximální velikost nahrání v prohlížeči určuje konfigurace hostingu (`upload_max_filesize` a `post_max_size`).
 
 ### Obnova ze zálohy
 

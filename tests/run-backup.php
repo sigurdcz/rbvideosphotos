@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 use App\Services\Backup\BackupArchive;
+use App\Services\Backup\BackupRunLog;
 use App\Services\Backup\LiveRestore;
 use App\Services\Backup\RestoreLock;
 
@@ -70,7 +71,9 @@ try {
     $manifest = $archive->inspect($path);
     $assert($manifest['format_version'] === 1 && isset($manifest['system_version']), 'Manifest lacks format or application version.');
     $assert(!array_key_exists('storage/do-not-export.txt', $manifest['files']), 'Unexpected private file in the backup.');
-    $assert(count($archive->listing()) === 1, 'Backup missing from listing.');
+    $weekly = 'weekly-' . gmdate('o-\WW') . '.zip';
+    $assert(count($archive->listing()) === 2, 'Expected one daily and one weekly archive in the listing.');
+    $assert(hash_file('sha256', $path) === hash_file('sha256', $archive->path($weekly)), 'Weekly is not a copy of the daily archive.');
     $reject(static fn() => $archive->path('../' . $name), 'Neplatný název');
     $reject(static fn() => $archive->restore($path, static fn() => $db, $base . '/rejected'), 'musí být prázdná');
     $assert(!file_exists($base . '/rejected'), 'Refused restore wrote files.');
@@ -109,10 +112,17 @@ try {
     foreach ([$older, $uploaded, $beforeRestore] as $copy) {
         $assert(copy($path, $copy), 'Could not set up archive rotation fixture.');
     }
+    $oldWeeks = [];
+    for ($week = 1; $week <= 4; $week++) {
+        $oldWeeks[] = $rotationDir . '/weekly-' . gmdate('o-\WW', strtotime("-$week weeks")) . '.zip';
+    }
+    foreach ($oldWeeks as $oldWeek) {
+        $assert(copy($path, $oldWeek), 'Could not set up weekly rotation fixture.');
+    }
     $db->exec('CREATE VIEW unsupported_backup_view AS SELECT id FROM parent');
     $reject(static fn() => $rotation->createDaily($db), 'bez databázových pohledů');
     $db->exec('DROP VIEW unsupported_backup_view');
-    $assert(is_file($older), 'A failed backup removed the preceding archive.');
+    $assert(is_file($older) && count(array_filter($oldWeeks, 'is_file')) === 4, 'A failed backup removed an existing archive.');
 
     $corruptToday = $rotationDir . '/' . $name;
     $assert(copy($damaged, $corruptToday), 'Could not set up a damaged replacement.');
@@ -124,9 +134,13 @@ try {
     $assert(is_string($replacement), 'Rotation did not create a replacement archive.');
     $rotation->inspect($rotation->path($replacement));
     $assert(!is_file($older) && is_file($uploaded) && is_file($beforeRestore), 'Rotation removed the wrong archives.');
+    $assert(is_file($rotation->path($weekly)) && !is_file($oldWeeks[3])
+        && count(array_filter($oldWeeks, 'is_file')) === 3, 'Weekly rotation did not retain the current and three preceding weeks.');
+    $weeklyHash = hash_file('sha256', $rotation->path($weekly));
     $assert(copy($path, $older), 'Could not set up interrupted rotation.');
     $assert($rotation->createDaily($db) === null && !is_file($older)
         && is_file($rotation->path($replacement)), 'Rotation retry did not retain the verified daily backup.');
+    $assert(hash_file('sha256', $rotation->path($weekly)) === $weeklyHash, 'Rotation retry changed the weekly archive.');
 
     $zip->open($damaged);
     $manifest['format_version'] = 999;
@@ -170,7 +184,17 @@ try {
     $liveArchive->delete($liveName);
     $reject(static fn() => $liveArchive->path($liveName), 'nebyla nalezena');
     $assert(is_file($liveArchive->path($safety)), 'Deleting a backup also removed the safety archive.');
-    echo "PASS: daily backup and rotation, format v1, isolated restore, live restore and rollback, safety archive and exact deletion.\n";
+
+    $log = new BackupRunLog($base . '/logs');
+    $assert($log->read('2000-01-01', 1) === ['entries' => [], 'truncated' => false], 'Unexpected log for an unused date.');
+    $log->record(['daily' => $replacement, 'weekly' => $weekly, 'created_daily' => $replacement]);
+    $log->record(null);
+    $logs = $log->read(gmdate('Y-m-d'), 1);
+    $assert($logs['truncated'] && $logs['entries'][0]['status'] === 'failed', 'Log order or limit is incorrect.');
+    $logs = $log->read(gmdate('Y-m-d'), 2);
+    $assert(!$logs['truncated'] && $logs['entries'][1]['weekly'] === $weekly
+        && $logs['entries'][1]['created_daily'], 'Successful run is missing from logs.');
+    echo "PASS: daily and weekly rotation, backup logs, format v1, isolated restore, live restore and rollback, safety archive and exact deletion.\n";
 } finally {
     foreach ($created as $schema) {
         $admin->exec("DROP DATABASE `$schema`");

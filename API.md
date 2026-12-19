@@ -35,6 +35,16 @@ Neplatny nebo chybejici klic vraci `401 Unauthorized`.
 
 ## Dostupne endpointy
 
+### Logy záloh
+
+`GET /api/v1/logs/backups?date=YYYY-MM-DD&limit=50` vrací výsledky automatických běhů zálohování od nejnovějšího. Používá stejné ověření klíčem jako ostatní endpointy a posílá `Cache-Control: no-store`. Výchozí datum je dnešek v UTC. Limit je 1 až 100 záznamů, výchozí hodnota 50.
+
+Odpověď obsahuje `date`, pole `entries` a příznak `truncated`, pokud existují starší záznamy mimo vrácený výřez. Každý záznam má `time` v UTC, `status` (`ok` nebo `failed`), názvy `daily` a `weekly` (při selhání `null`) a `created_daily` (boolean). Den bez záznamu vrací prázdné pole. Podrobnost chyby zůstává na stderr cronu. Endpoint čte pouze strukturované logy záloh.
+
+Chyby vrací `401` pro chybějící nebo neplatný klíč, `400` pro neplatné datum či limit, `405` pro nepodporovanou metodu a `503` při chybě čtení logu.
+
+### Obsah
+
 | Metoda | Endpoint | Popis |
 | --- | --- | --- |
 | `GET` | `/api/v1/articles` | seznam publikovanych clanku |
