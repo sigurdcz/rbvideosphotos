@@ -50,7 +50,7 @@ class PublishService implements PublishPageChrome
         $this->homepageContent = new HomepageContentService();
         $this->seoRenderer= new SeoRenderer();
         $this->sitemap    = new SitemapGenerator();
-        $this->robots     = new RobotsGenerator();
+        $this->robots     = new RobotsGenerator(Config::get('seo', 'ai_training'));
         $this->securityTxt = new SecurityTxtService();
         $this->pages      = new PageRepository();
         $this->templates  = new TemplateRepository();
@@ -298,13 +298,13 @@ class PublishService implements PublishPageChrome
 
         $seoCfg  = Config::get('seo');
         $sitemapXml = $this->sitemap->generate($sitemapItems, $site['domain'], $seoCfg['sitemap_changefreq'], $seoCfg['sitemap_priority']);
-        file_put_contents($this->publishedDir . '/sitemap.xml', $sitemapXml);
-
         $robotsTxt = $this->robots->generate($site['domain']);
-        file_put_contents($this->publishedDir . '/robots.txt', $robotsTxt);
-
         $llmsTxt = (new LlmsTxtGenerator())->generate($site, $pages);
-        file_put_contents($this->publishedDir . '/llms.txt', $llmsTxt);
+        foreach (['sitemap.xml' => $sitemapXml, 'robots.txt' => $robotsTxt, 'llms.txt' => $llmsTxt] as $file => $content) {
+            if (file_put_contents($this->publishedDir . '/' . $file, $content, LOCK_EX) !== strlen($content)) {
+                throw new \RuntimeException('Nepodařilo se zapsat veřejný SEO soubor /' . $file);
+            }
+        }
 
         $this->generateSecurityTxt($siteId);
     }

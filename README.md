@@ -282,7 +282,8 @@ V menu administrace otevřete **Změna přihlašovacího jména**, zadejte nové
 - Absolutni URL jsou potreba hlavne pro sitemap, canonical a Open Graph vystupy
 - `public/assets/generated/` se negituje a pri publishi se regeneruje
 - `storage/published/llms.txt` a aktivni `.well-known/security.txt` se generuji pri publishi spolu se sitemap a portfolio vystupy
-- Po nasazeni spust `php bin/seo-smoke.php https://kanonicka-domena.example`; nastroj konci kodem 1 pri 4xx, noindexu, chybejicich/duplicitnich SEO tazich, neplatnem JSON-LD, chybe sitemap nebo rozbitem internim odkazu. Volitelny CA bundle se predava druhym argumentem nebo pres `SEO_SMOKE_CA_BUNDLE`; SSL verifikace se nevypina.
+- Po nasazeni spust `php bin/seo-smoke.php https://kanonicka-domena.example`. Nastroj hlasi nefunkcni odkazy, chyby v metadatech a JSON-LD i chyby v `sitemap.xml`, `robots.txt` a `llms.txt`. Volitelny CA bundle se predava druhym argumentem nebo pres `SEO_SMOKE_CA_BUNDLE`. SSL verifikace je povinna.
+- Politiku trenovani nastavuje `SEO_AI_TRAINING` v serverovem `.env`. Vychozi hodnota `allow` zachovava dosavadni povoleni. Hodnota `disallow` zada o omezeni trenovani pomoci `GPTBot`, `ClaudeBot` a `Applebot-Extended`. Zmena se projevi po uplne publikaci webu. Vyhledavaci crawlery a uzivatelske fetchery jsou povolene. Pravidla pro `Google-Extended` a dalsi sluzby maji vlastni rozsah a tento prepinac je neovlada.
 - GitHub Actions nenasazuje obsah `storage/media`, `storage/published`, `storage/active-theme-key.txt` ani `public/assets/generated`; tyto cesty vlastni cilove prostredi a obnovuje je Armagedon/Publish pipeline
 - Konverzni tracking a consent flow jsou popsane v `ARCHITECTURE.md`
 
