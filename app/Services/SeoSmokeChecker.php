@@ -47,6 +47,7 @@ final class SeoSmokeChecker
         $sitemapUrl = $baseUrl . '/sitemap.xml';
         $sitemap = $this->fetchOnce($sitemapUrl, $checked);
         $sitemapUrls = $this->parseSitemap($sitemapUrl, $sitemap, $errors);
+        $this->checkDiscoveryFiles($baseUrl, $canonicalOrigin, $checked, $errors);
         $sitemapSet = array_fill_keys($sitemapUrls, true);
 
         foreach ($requiredPaths as $path) {
@@ -102,6 +103,37 @@ final class SeoSmokeChecker
         }
 
         return ['ok' => $errors === [], 'checked' => count($checked), 'errors' => array_values(array_unique($errors))];
+    }
+
+    private function checkDiscoveryFiles(string $baseUrl, string $canonicalOrigin, array &$checked, array &$errors): void
+    {
+        $sitemap = preg_quote($canonicalOrigin . '/sitemap.xml', '~');
+        $requirements = [
+            '/robots.txt' => ['~^Sitemap:[ \t]*' . $sitemap . '[ \t]*\r?$~mi' => 'canonical Sitemap directive'],
+            '/llms.txt' => [
+                '~\A# [^\r\n]+~' => 'Markdown site heading',
+                '~\]\(' . $sitemap . '\)~' => 'Markdown link to the canonical sitemap',
+            ],
+        ];
+
+        foreach ($requirements as $path => $patterns) {
+            $url = $baseUrl . $path;
+            $response = $this->fetchOnce($url, $checked);
+            if ($response['status'] !== 200) {
+                $errors[] = $url . ': expected HTTP 200, got ' . $response['status'];
+                continue;
+            }
+
+            $contentType = explode(';', $response['headers']['content-type'] ?? '', 2)[0];
+            if (strtolower(trim($contentType)) !== 'text/plain') {
+                $errors[] = $url . ': expected Content-Type text/plain, got ' . ($contentType ?: '(missing)');
+            }
+            foreach ($patterns as $pattern => $description) {
+                if (preg_match($pattern, $response['body']) !== 1) {
+                    $errors[] = $url . ': missing ' . $description;
+                }
+            }
+        }
     }
 
     /** @param array<string,array{status:int,body:string,headers:array<string,string>}> $cache */
