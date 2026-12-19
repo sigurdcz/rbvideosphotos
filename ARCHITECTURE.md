@@ -218,6 +218,8 @@ Totez plati pro `POST /api/visit`: beacon nesmi zakladat session a lezi mimo `/a
 
 `HealthCheckRepository::summary()` napaji existujici `/admin/analytics`: aktualni stav, uptime pouze z provedenych kontrol, response time a denni graf. Den bez dat je sedy, ne 100% healthy. Posledni zaznam starsi nez 20 minut je `stale`/„Monitoring neběží“, aby zastaveny cron nebyl tise vydavan za dostupnost. Historie ma retenci 14 mesicu stejne jako navstevnost.
 
+Detail Health ukazuje odhad délky až 20 posledních výpadků ve vybraném období. Dolní mez je čas mezi první a poslední neúspěšnou kontrolou dané série. Horní mez je čas od předchozího úspěchu do prvního úspěchu po sérii, pokud jsou oba dostupné. Mezera delší než 20 minut přeruší sérii a nepočítá se jako výpadek. Výpočet nepoužívá čas do dneška jako prokázanou dobu nedostupnosti.
+
 ### Konfigurovatelny kontaktni antispam
 
 Admin-only `GET /admin/messages/download-non-spam` stahuje JSON vsech kontaktu

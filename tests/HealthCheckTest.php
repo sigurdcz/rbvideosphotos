@@ -5,11 +5,34 @@ declare(strict_types=1);
 use App\Services\HealthCheckFallbackStore;
 use App\Services\HealthCheckHttpResponder;
 use App\Services\HealthCheckService;
+use App\Services\HealthOutageEstimator;
 use App\Repositories\HealthCheckRepository;
 
 function register_health_check_tests(callable $test, callable $assert): void
 {
     $root = dirname(__DIR__);
+
+    $test('outage bounds use neighboring checks and exclude monitoring gaps', function () use ($assert): void {
+        $check = static fn(string $time, string $status): array => [
+            'checked_at' => '2026-12-19 ' . $time . ':00', 'status' => $status,
+        ];
+        $checks = [
+            $check('10:00', 'healthy'), $check('10:10', 'unhealthy'),
+            $check('10:20', 'unhealthy'), $check('10:30', 'healthy'),
+            $check('10:40', 'unhealthy'), $check('11:30', 'unhealthy'),
+            $check('11:40', 'unhealthy'),
+        ];
+        $now = new DateTimeImmutable('2026-12-19T11:45:00Z');
+        $outages = HealthOutageEstimator::estimate($checks, $now);
+        $assert(count($outages) === 3);
+        $assert($outages[0]['min_seconds'] === 600 && $outages[0]['max_seconds'] === 1800);
+        $assert($outages[0]['state'] === 'recovered');
+        $assert($outages[1]['state'] === 'unknown' && $outages[1]['max_seconds'] === null);
+        $assert($outages[2]['state'] === 'ongoing' && $outages[2]['min_seconds'] === 600);
+        $assert($outages[2]['previous_healthy'] === null && $outages[2]['max_seconds'] === null);
+        $stale = HealthOutageEstimator::estimate($checks, $now->modify('+30 minutes'));
+        $assert($stale[2]['state'] === 'unknown' && $stale[2]['min_seconds'] === 600);
+    });
 
     $test('health log filters failures by site and UTC date and reports truncation', function () use ($assert): void {
         $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -143,8 +166,10 @@ function register_health_check_tests(callable $test, callable $assert): void
             $assert(str_contains($admin, $text), 'Admin analytics missing: ' . $text);
         }
         $controller = (string) file_get_contents($root . '/app/Controllers/VisitAnalyticsController.php');
-        $assert(str_contains($controller, "['overview', 'health', 'visits']"), 'Analytics view must use a fixed allowlist.');
-        $assert(str_contains($controller, "\$view !== 'health'") && str_contains($controller, "\$view !== 'visits'"), 'Detail views must avoid unrelated analytics queries.');
+        $assert(str_contains($controller, "['overview', 'health', 'visits', 'events']"), 'Analytics view must use a fixed allowlist.');
+        foreach (['health', 'visits', 'events'] as $detail) {
+            $assert(str_contains($controller, "in_array(\$view, ['overview', '$detail'], true)"), 'Detail views must avoid unrelated analytics queries.');
+        }
     });
 
     $test('analytics renders overview and both detailed sections independently', function () use ($assert, $root): void {
@@ -168,6 +193,10 @@ function register_health_check_tests(callable $test, callable $assert): void
                 'latest' => ['status' => 'healthy', 'checked_at' => '2026-10-21 10:00:00'],
                 'daily' => [['day' => '2026-10-21', 'checks' => 10, 'unhealthy' => 0, 'uptime' => 100]],
                 'recent_failures' => [],
+                'outages' => [[
+                    'first_failure' => 1000, 'last_failure' => 1600, 'recovered_at' => 2200,
+                    'state' => 'recovered', 'min_seconds' => 600, 'max_seconds' => 1800,
+                ]],
             ];
             $eventSummary = ['events' => 12];
             $_user = ['role' => 'admin', 'email' => 'admin@example.test'];
@@ -184,6 +213,8 @@ function register_health_check_tests(callable $test, callable $assert): void
         $assert(!str_contains($overview, 'Denní zdraví') && !str_contains($overview, 'Denní návštěvy'));
         $health = $render('health');
         $assert(str_contains($health, 'Denní zdraví') && !str_contains($health, 'Denní návštěvy'));
+        $assert(str_contains($health, 'Odhad délky výpadků') && str_contains($health, '10 min až 30 min'));
+        $assert(!str_contains($overview, 'Odhad délky výpadků'));
         $visits = $render('visits');
         $assert(str_contains($visits, 'Denní návštěvy') && !str_contains($visits, 'Denní zdraví'));
         $assert(str_contains($visits, 'view=overview&amp;days=30') && str_contains($visits, 'view=health&amp;days=30'));

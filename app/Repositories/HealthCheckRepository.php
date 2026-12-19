@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\Core\Database;
+use App\Services\HealthCheckService;
+use App\Services\HealthOutageEstimator;
 use PDO;
 
 final class HealthCheckRepository
@@ -65,6 +67,21 @@ final class HealthCheckRepository
             return $row;
         }, array_slice($rows, 0, $limit));
         return ['entries' => $entries, 'truncated' => count($rows) > $limit];
+    }
+
+    public function recentOutages(int $siteId, int $days, \DateTimeImmutable $now): array
+    {
+        $from = $now->modify('-' . max(0, $days - 1) . ' days')->setTime(0, 0);
+        $lookback = $from->modify('-' . HealthCheckService::STALE_AFTER_MINUTES . ' minutes');
+        $stmt = $this->db->prepare(
+            'SELECT checked_at, status FROM health_checks
+             WHERE site_id = ? AND checked_at BETWEEN ? AND ? ORDER BY checked_at, id'
+        );
+        $stmt->execute([$siteId, $lookback->format('Y-m-d H:i:s'), $now->format('Y-m-d H:i:s')]);
+        $outages = HealthOutageEstimator::estimate($stmt, $now);
+        $fromTime = $from->getTimestamp();
+        $outages = array_filter($outages, static fn(array $outage): bool => $outage['last_failure'] >= $fromTime);
+        return array_slice(array_reverse($outages), 0, 20);
     }
 
     public function summary(int $siteId, int $days, \DateTimeImmutable $now): array

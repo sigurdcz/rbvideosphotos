@@ -260,6 +260,47 @@ ob_start(); ?>
       <p class="help-text">Šedý sloupec znamená, že pro daný den nejsou data. Nezapočítává se automaticky jako dostupnost; zastavený cron proto zůstane viditelný.</p>
     </div>
     <div class="card analytics-health-failures">
+      <div class="card-title">Odhad délky výpadků</div>
+      <?php if ($healthSummary['outages'] === []): ?>
+        <p class="help-text"><?= $healthSummary['checks'] > 0
+            ? 'Ve zvoleném období kontroly nezaznamenaly výpadek.'
+            : 'Ve zvoleném období nejsou výsledky kontrol.' ?></p>
+      <?php else: ?>
+        <?php
+          $formatMinutes = static function (int $minutes): string {
+              return $minutes < 60 ? $minutes . ' min' : intdiv($minutes, 60) . ' h ' . ($minutes % 60) . ' min';
+          };
+          $outageStates = [
+              'recovered' => 'Obnova potvrzena',
+              'ongoing' => 'Bez potvrzené obnovy',
+              'unknown' => 'Chybí další kontroly',
+          ];
+        ?>
+        <div class="table-scroll"><table class="data-table" style="width:100%">
+          <thead><tr><th>První chyba (UTC)</th><th>Poslední chyba (UTC)</th><th>První úspěch po výpadku (UTC)</th><th>Odhad délky</th><th>Stav</th></tr></thead>
+          <tbody><?php foreach ($healthSummary['outages'] as $outage): ?>
+            <?php
+              $min = intdiv($outage['min_seconds'], 60);
+              $max = $outage['max_seconds'] === null ? null : (int) ceil($outage['max_seconds'] / 60);
+              if ($max !== null) {
+                  $durationLabel = $min > 0 ? $formatMinutes($min) . ' až ' . $formatMinutes($max) : 'Do ' . $formatMinutes($max);
+              } else {
+                  $durationLabel = $min > 0 ? 'Nejméně ' . $formatMinutes($min) : 'Zatím nelze odhadnout';
+              }
+            ?>
+            <tr>
+              <td><?= $h(gmdate('Y-m-d H:i:s', $outage['first_failure'])) ?></td>
+              <td><?= $h(gmdate('Y-m-d H:i:s', $outage['last_failure'])) ?></td>
+              <td><?= $outage['recovered_at'] === null ? '—' : $h(gmdate('Y-m-d H:i:s', $outage['recovered_at'])) ?></td>
+              <td><?= $h($durationLabel) ?></td>
+              <td><?= $h($outageStates[$outage['state']]) ?></td>
+            </tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+        <p class="help-text">Odhad předpokládá souvislý výpadek mezi neúspěšnými kontrolami. Ukazujeme až 20 posledních výpadků ve zvoleném období. Mezery v monitoringu delší než 20 minut se do délky nepočítají.</p>
+      <?php endif; ?>
+    </div>
+    <div class="card analytics-health-failures">
       <div class="card-title">Poslední zaznamenané problémy</div>
       <?php if ($healthSummary['recent_failures'] === []): ?>
         <p class="help-text">Ve zvoleném období není uložený žádný nezdravý výsledek.</p>

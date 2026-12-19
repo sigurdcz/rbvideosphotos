@@ -39,12 +39,14 @@ final class VisitAnalyticsController extends Controller
         }
         if ($site && in_array($view, ['overview', 'health'], true)) {
             try {
-                $healthSummary = (new HealthCheckRepository())->summary(
-                    (int) $site['id'],
-                    $days,
-                    new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-                );
+                $repository = new HealthCheckRepository();
+                $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+                $healthSummary = $repository->summary((int) $site['id'], $days, $now);
+                if ($view === 'health') {
+                    $healthSummary['outages'] = $repository->recentOutages((int) $site['id'], $days, $now);
+                }
             } catch (\PDOException $e) {
+                $healthSummary = null;
                 \App\Core\Logger::error('health-check', $e->getMessage());
                 $healthLoadError = 'Historie zdraví není dostupná. Spusťte migrace (110_create_health_checks.sql).';
             }
