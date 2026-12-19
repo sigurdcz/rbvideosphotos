@@ -17,7 +17,9 @@ final class BackupArchive
     private const FORMAT = 1;
     private const DATABASE = 'database.jsonl';
     private const MANIFEST = 'manifest.json';
-    private const NAME_SUFFIX = '-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}\.zip\z';
+    private const NAME_SUFFIX = '-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}\.zip';
+    private const WEEKLY_NAME = 'weekly-[0-9]{4}-W(?:0[1-9]|[1-4][0-9]|5[0-3])\.zip';
+    private const WEEKLY_LIMIT = 4;
     public const STORAGE_ITEMS = ['media', 'templates', 'active-theme-key.txt'];
     private const MAX_MANIFEST_BYTES = 16 * 1024 * 1024;
     private const MAX_EXPANDED_BYTES = 50 * 1024 * 1024 * 1024;
@@ -31,6 +33,12 @@ final class BackupArchive
 
     public function createDaily(PDO $db): ?string
     {
+        return $this->runScheduled($db)['created_daily'];
+    }
+
+    /** @return array{created_daily: ?string, daily: string, weekly: string} */
+    public function runScheduled(PDO $db): array
+    {
         $lock = $this->lockDaily();
         try {
             $entries = scandir($this->directory, SCANDIR_SORT_DESCENDING);
@@ -38,27 +46,60 @@ final class BackupArchive
                 throw new RuntimeException('Archiv záloh nelze přečíst.');
             }
             $automatic = array_filter($entries, static fn(string $name): bool =>
-                preg_match('/\Aauto' . self::NAME_SUFFIX . '/', $name) === 1
+                preg_match('/\Aauto' . self::NAME_SUFFIX . '\z/', $name) === 1
             );
-            $prefix = 'auto-' . gmdate('Ymd') . '-';
+            $now = time();
+            $prefix = 'auto-' . gmdate('Ymd', $now) . '-';
             $today = array_filter($automatic, static fn(string $name): bool => str_starts_with($name, $prefix));
             $retained = reset($today);
             if ($retained === false) {
-                $created = $this->create($db, 'auto');
+                $created = $this->create($db, 'auto', $now);
                 $retained = $created;
             } else {
                 $created = null;
                 // Retry interrupted cleanup only after checking the archive that will remain.
                 $this->inspect($this->path($retained), count($automatic) > 1);
             }
+            $weekly = 'weekly-' . gmdate('o-\WW', $now) . '.zip';
+            $weeklyArchives = array_values(array_filter($entries, static fn(string $name): bool =>
+                preg_match('/\A' . self::WEEKLY_NAME . '\z/', $name) === 1
+            ));
+            if (!in_array($weekly, $weeklyArchives, true)) {
+                $this->copyWeekly($retained, $weekly);
+            } else {
+                $this->inspect($this->path($weekly), count($weeklyArchives) > self::WEEKLY_LIMIT);
+            }
+            $olderWeekly = array_values(array_diff($weeklyArchives, [$weekly]));
+            $expiredWeekly = array_slice($olderWeekly, self::WEEKLY_LIMIT - 1);
+            foreach ($expiredWeekly as $name) {
+                $this->removeArchive($name);
+            }
             foreach ($automatic as $name) {
                 if ($name !== $retained) {
                     $this->removeArchive($name);
                 }
             }
-            return $created;
+            return ['created_daily' => $created, 'daily' => $retained, 'weekly' => $weekly];
         } finally {
             fclose($lock);
+        }
+    }
+
+    private function copyWeekly(string $daily, string $weekly): void
+    {
+        $partial = $this->directory . '/' . $weekly . '.' . bin2hex(random_bytes(5)) . '.part';
+        try {
+            if (!copy($this->path($daily), $partial)) {
+                throw new RuntimeException('Denní zálohu nelze zkopírovat do týdenního archivu.');
+            }
+            $this->inspect($partial);
+            if (!chmod($partial, 0600) || !rename($partial, $this->directory . '/' . $weekly)) {
+                throw new RuntimeException('Týdenní archiv nelze uložit.');
+            }
+        } finally {
+            if (is_file($partial) && !unlink($partial)) {
+                throw new RuntimeException('Rozpracovaný týdenní archiv nelze odstranit.');
+            }
         }
     }
 
@@ -83,9 +124,9 @@ final class BackupArchive
         return $this->create($db, 'before-restore');
     }
 
-    private function create(PDO $db, string $kind): string
+    private function create(PDO $db, string $kind, ?int $timestamp = null): string
     {
-        $name = $kind . '-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5)) . '.zip';
+        $name = $kind . '-' . gmdate('Ymd-His', $timestamp) . '-' . bin2hex(random_bytes(5)) . '.zip';
         $partial = $this->directory . '/' . $name . '.part';
         $database = $partial . '.db';
         try {
@@ -180,7 +221,7 @@ final class BackupArchive
 
     public function path(string $name): string
     {
-        if (!preg_match('/\A(?:auto|upload|before-restore)' . self::NAME_SUFFIX . '/', $name)) {
+        if (!preg_match('/\A(?:(?:auto|upload|before-restore)' . self::NAME_SUFFIX . '|' . self::WEEKLY_NAME . ')\z/', $name)) {
             throw new RuntimeException('Neplatný název zálohy.');
         }
         $path = $this->directory . '/' . $name;

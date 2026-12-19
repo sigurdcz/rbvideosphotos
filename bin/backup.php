@@ -14,24 +14,38 @@ use App\Core\Config;
 use App\Core\Database;
 use App\Core\Env;
 use App\Services\Backup\BackupArchive;
+use App\Services\Backup\BackupRunLog;
 
 Env::load($root . '/.env');
 $command = $argv[1] ?? 'daily';
+$log = new BackupRunLog($root . '/storage/logs');
 
 try {
-    $archive = new BackupArchive($root . '/storage', $root . '/storage/backups');
     switch ($command) {
         case 'daily':
-            $backupRestoreLock = \App\Services\Backup\RestoreLock::guard($root . '/storage');
-            $name = $archive->createDaily(Database::createConnection());
-            echo $name === null ? "Denní záloha už existuje.\n" : "Vytvořeno: $name\n";
+            try {
+                $backupRestoreLock = \App\Services\Backup\RestoreLock::guard($root . '/storage');
+                $archive = new BackupArchive($root . '/storage', $root . '/storage/backups');
+                $result = $archive->runScheduled(Database::createConnection());
+            } catch (Throwable $error) {
+                try {
+                    $log->record(null);
+                } catch (Throwable $logError) {
+                    fwrite(STDERR, $logError->getMessage() . PHP_EOL);
+                }
+                throw $error;
+            }
+            echo 'Denní: ' . $result['daily'] . PHP_EOL . 'Týdenní: ' . $result['weekly'] . PHP_EOL;
+            $log->record($result);
             break;
         case 'check':
+            $archive = new BackupArchive($root . '/storage', $root . '/storage/backups');
             $manifest = $archive->inspect($argv[2] ?? '');
             unset($manifest['files']);
             echo json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . PHP_EOL;
             break;
         case 'restore':
+            $archive = new BackupArchive($root . '/storage', $root . '/storage/backups');
             $file = $argv[2] ?? '';
             $requestedStorage = $argv[3] ?? '';
             if ($file === '' || $requestedStorage === '') {

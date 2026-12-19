@@ -11,6 +11,7 @@ use App\Repositories\MediaRepository;
 use App\Repositories\PortfolioRepository;
 use App\Repositories\SiteRepository;
 use App\Services\BlogSyncService;
+use App\Services\Backup\BackupRunLog;
 use App\Services\MediaIngestionService;
 use App\Services\PortfolioPublishService;
 
@@ -20,6 +21,10 @@ class ApiController
 
     public function dispatch(string $uri): void
     {
+        $path = rtrim(substr($uri, strlen('/api/v1')), '/');
+        if ($path === '/logs/backups') {
+            header('Cache-Control: no-store');
+        }
         header('Content-Type: application/json; charset=UTF-8');
         header('Access-Control-Allow-Headers: X-Api-Key, Authorization, Content-Type');
         header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -37,10 +42,16 @@ class ApiController
         }
 
         $method = $_SERVER['REQUEST_METHOD'];
-        $path   = rtrim(substr($uri, strlen('/api/v1')), '/');
 
         // ── Articles ──────────────────────────────────────────────────────────
-        if (preg_match('#^/(articles|portfolio|media)/([^/]+)/tags$#', $path, $m)) {
+        if ($path === '/logs/backups') {
+            if ($method === 'GET') {
+                $this->backupLogs();
+            } else {
+                header('Allow: GET, OPTIONS');
+                $this->methodNotAllowed();
+            }
+        } elseif (preg_match('#^/(articles|portfolio|media)/([^/]+)/tags$#', $path, $m)) {
             if ($method === 'GET' || $method === 'PUT') {
                 $this->contentTags($m[1], $m[2], $method === 'PUT');
             } else {
@@ -93,9 +104,34 @@ class ApiController
                 'DELETE /api/v1/portfolio/{slug}',
                 'POST   /api/v1/media',
                 'DELETE /api/v1/media/{id}',
+                'GET    /api/v1/logs/backups',
             ]]);
         }
         exit;
+    }
+
+    private function backupLogs(): void
+    {
+        $date = $_GET['date'] ?? gmdate('Y-m-d');
+        $limit = filter_var($_GET['limit'] ?? 50, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 100],
+        ]);
+        if (!is_string($date) || $limit === false) {
+            http_response_code(400);
+            echo json_encode(['error' => 'invalid_log_query']);
+            return;
+        }
+
+        try {
+            $log = new BackupRunLog(dirname(__DIR__, 2) . '/storage/logs');
+            echo json_encode(['date' => $date] + $log->read($date, $limit), JSON_THROW_ON_ERROR);
+        } catch (\InvalidArgumentException $error) {
+            http_response_code(400);
+            echo json_encode(['error' => 'invalid_log_query']);
+        } catch (\RuntimeException | \JsonException $error) {
+            http_response_code(503);
+            echo json_encode(['error' => 'backup_log_unavailable']);
+        }
     }
 
     private function contentTags(string $type, string $address, bool $write): void
@@ -715,6 +751,9 @@ class ApiController
     private function checkAuth(): bool
     {
         $key = $this->getApiKey();
+        if ($key === '') {
+            return false;
+        }
 
         $headerKey = $_SERVER['HTTP_X_API_KEY'] ?? '';
         if ($headerKey && hash_equals($key, $headerKey)) return true;
