@@ -43,6 +43,14 @@ Odpověď obsahuje `date`, pole `entries` a příznak `truncated`, pokud existuj
 
 Chyby vrací `401` pro chybějící nebo neplatný klíč, `400` pro neplatné datum či limit, `405` pro nepodporovanou metodu a `503` při chybě čtení logu.
 
+### Historie health checků
+
+`GET /api/v1/logs/health?status=unhealthy&limit=20` vrátí poslední neúspěšné kontroly. Podporuje stejné ověření klíčem jako logy záloh. `status` může být `all` (výchozí), `healthy` nebo `unhealthy`. Volitelné `date=YYYY-MM-DD` omezí výsledky na jeden den UTC. `limit` je 1 až 100 a výchozí hodnota je 50.
+
+Záznamy v `entries` jsou od nejnovějšího. Obsahují `checked_at` v UTC, `status`, `http_status`, `response_time_ms`, `database_status`, `source` a `error_code` (například `network_error`, `http_503`, `invalid_json` nebo `health_unhealthy`). `truncated` hlásí další odpovídající záznamy mimo limit. `latest_checked_at` ukazuje čas poslední uložené kontroly bez ohledu na filtr. `stale` je pravda, pokud žádná uložená kontrola neexistuje nebo je starší než 20 minut.
+
+Endpoint vrací `400` při neplatném filtru, `401` bez platného klíče, `405` pro jinou metodu a `503` (`health_log_unavailable`), když databázovou historii nelze načíst. Výsledky dočasně uložené mimo databázi se zobrazí po jejich uložení do historie při dalším běhu cronu.
+
 ### Obsah
 
 | Metoda | Endpoint | Popis |

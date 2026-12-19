@@ -5,10 +5,33 @@ declare(strict_types=1);
 use App\Services\HealthCheckFallbackStore;
 use App\Services\HealthCheckHttpResponder;
 use App\Services\HealthCheckService;
+use App\Repositories\HealthCheckRepository;
 
 function register_health_check_tests(callable $test, callable $assert): void
 {
     $root = dirname(__DIR__);
+
+    $test('health log filters failures by site and UTC date and reports truncation', function () use ($assert): void {
+        $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $db->exec('CREATE TABLE health_checks (
+            id INTEGER PRIMARY KEY, site_id INTEGER, checked_at TEXT, status TEXT, http_status INTEGER,
+            response_time_ms INTEGER, database_status TEXT, error_code TEXT, source TEXT
+        )');
+        $db->exec("INSERT INTO health_checks VALUES
+            (1, 1, '2026-12-19 00:00:00', 'unhealthy', NULL, 15000, 'unknown', 'network_error', 'cron'),
+            (2, 1, '2026-12-19 23:59:59', 'unhealthy', 503, 50, 'error', 'http_503', 'cron'),
+            (3, 1, '2026-12-19 23:59:59', 'healthy', 200, 30, 'ok', NULL, 'cron'),
+            (4, 1, '2026-12-20 00:00:00', 'unhealthy', 500, 35, 'unknown', 'http_500', 'cron'),
+            (5, 2, '2026-12-19 23:59:59', 'unhealthy', 502, 60, 'unknown', 'http_502', 'cron')");
+        $repo = new HealthCheckRepository($db);
+        $date = new DateTimeImmutable('2026-12-19T00:00:00Z');
+        $failures = $repo->recentChecks(1, 'unhealthy', $date, 1);
+        $assert($failures['truncated'] && count($failures['entries']) === 1);
+        $assert($failures['entries'][0]['checked_at'] === '2026-12-19T23:59:59Z');
+        $assert($failures['entries'][0]['error_code'] === 'http_503' && $failures['entries'][0]['http_status'] === 503);
+        $all = $repo->recentChecks(1, 'all', $date, 10);
+        $assert(!$all['truncated'] && array_column($all['entries'], 'error_code') === [null, 'http_503', 'network_error']);
+    });
 
     $test('health response parser accepts only a complete healthy contract', function () use ($assert): void {
         $now = new DateTimeImmutable('2026-10-21T10:00:00+02:00');

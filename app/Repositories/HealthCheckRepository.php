@@ -41,6 +41,32 @@ final class HealthCheckRepository
         return $stmt->rowCount();
     }
 
+    public function recentChecks(int $siteId, string $status, ?\DateTimeImmutable $day, int $limit): array
+    {
+        $sql = 'SELECT checked_at, status, http_status, response_time_ms, database_status, error_code, source
+                FROM health_checks WHERE site_id = ?';
+        $params = [$siteId];
+        if ($status !== 'all') {
+            $sql .= ' AND status = ?';
+            $params[] = $status;
+        }
+        if ($day !== null) {
+            $sql .= ' AND checked_at >= ? AND checked_at < ?';
+            $params[] = $day->format('Y-m-d H:i:s');
+            $params[] = $day->modify('+1 day')->format('Y-m-d H:i:s');
+        }
+        $stmt = $this->db->prepare($sql . ' ORDER BY checked_at DESC, id DESC LIMIT ' . ($limit + 1));
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $entries = array_map(static function (array $row): array {
+            $row['checked_at'] = str_replace(' ', 'T', $row['checked_at']) . 'Z';
+            $row['http_status'] = $row['http_status'] === null ? null : (int) $row['http_status'];
+            $row['response_time_ms'] = (int) $row['response_time_ms'];
+            return $row;
+        }, array_slice($rows, 0, $limit));
+        return ['entries' => $entries, 'truncated' => count($rows) > $limit];
+    }
+
     public function summary(int $siteId, int $days, \DateTimeImmutable $now): array
     {
         $from = $now->modify('-' . max(0, $days - 1) . ' days')->format('Y-m-d 00:00:00');
