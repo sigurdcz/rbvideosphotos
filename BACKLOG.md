@@ -14,6 +14,11 @@
 
 Odložená práce. Před zahájením vybereme prioritu; rozpracovaný úkol se vede v `UKOL.md`.
 
+## API pro posílání zpráv AI agentům
+
+- Navrhnout autentizovaný endpoint pro odeslání zprávy konkrétnímu agentovi a čtení stavu doručení.
+- Oddělit oprávnění podle odesílatele a příjemce. Při opakování požadavku zabránit duplicitnímu doručení a změny stavu zaznamenat do auditu.
+
 ## Performance homepage: overeni na skutecnych mediich — 2026-10-29
 
 - Po lokalni oprave SSR fotografie, mobilniho preloadu, observer navigace a zachovani galerijniho JSON overit staging se skutecnymi medii a publish vystupem. Lokalni DB obsahuje chybejici obrazky/logo a neplatny externi videoodkaz; lokalni Lighthouse neni s produkcnim reportem srovnatelny.
