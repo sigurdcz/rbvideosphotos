@@ -43,9 +43,13 @@ function register_portfolio_video_schema_tests(callable $test, callable $assert)
         $preview = \App\Services\Render\PortfolioVisual::forEntry($entry, $media);
         $assert($preview['thumb'] === '/media/medium.webp' && $preview['poster'] === '/media/large.webp');
         $previewWithoutImage = \App\Services\Render\PortfolioVisual::forEntry($entry, null);
+        $bundled = '/media/video-thumbnails/youtube-su0hKnBnCKw.jpg';
+        $assert($previewWithoutImage['thumb'] === $bundled && $previewWithoutImage['poster'] === $bundled);
+        $assert($previewWithoutImage['fullHero'] === '', 'A video thumbnail must not replace the real homepage hero.');
+
         $graphic = \App\Services\Render\PortfolioVisual::VIDEO_PLACEHOLDER;
-        $assert($previewWithoutImage['thumb'] === $graphic && $previewWithoutImage['poster'] === $graphic);
-        $assert($previewWithoutImage['fullHero'] === '', 'An illustration must not replace the real homepage hero.');
+        $unavailable = \App\Services\Render\PortfolioVisual::forEntry(['video_url' => 'https://youtu.be/QaDummy_123'], null);
+        $assert($unavailable['thumb'] === $graphic && $unavailable['poster'] === $graphic);
         $site = ['domain' => 'https://example.test'];
         $schema = PortfolioVideoSchema::build($site, $entry, 'https://example.test/wedding', $graphic);
         $assert($schema['thumbnailUrl'] === 'https://img.youtube.com/vi/su0hKnBnCKw/hqdefault.jpg');
