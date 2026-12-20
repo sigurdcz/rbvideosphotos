@@ -45,7 +45,7 @@ class Runtime
 
         Logger::info('traffic', 'Request finished', self::requestContext([
             'channel' => self::$channel,
-            'status_code' => http_response_code(),
+            'status_code' => http_response_code() ?: 200,
             'duration_ms' => self::durationMs(),
         ]));
     }
@@ -80,12 +80,11 @@ class Runtime
             ]),
         ]);
 
-        self::$requestFinished = true;
-
         if (!headers_sent()) {
             http_response_code(500);
             header('Content-Type: text/html; charset=UTF-8');
         }
+        self::finishRequest();
 
         if (Config::get('app', 'debug')) {
             echo '<pre>' . htmlspecialchars((string) $exception, ENT_QUOTES, 'UTF-8') . '</pre>';
@@ -115,7 +114,7 @@ class Runtime
                 header('Content-Type: text/html; charset=UTF-8');
             }
 
-            self::$requestFinished = true;
+            self::finishRequest();
 
             if (!Config::get('app', 'debug')) {
                 echo self::renderErrorPage();
