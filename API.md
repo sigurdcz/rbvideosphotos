@@ -51,6 +51,16 @@ Záznamy v `entries` jsou od nejnovějšího. Obsahují `checked_at` v UTC, `sta
 
 Endpoint vrací `400` při neplatném filtru, `401` bez platného klíče, `405` pro jinou metodu a `503` (`health_log_unavailable`), když databázovou historii nelze načíst. Výsledky dočasně uložené mimo databázi se zobrazí po jejich uložení do historie při dalším běhu cronu.
 
+### Návštěvy vyhledávacích AI botů
+
+`GET /api/v1/logs/crawlers?date=YYYY-MM-DD&bot=OAI-SearchBot&limit=100` čte dokončené požadavky GET a HEAD z vlastního aplikačního logu CMS. Vyžaduje API klíč a posílá `Cache-Control: no-store`. `date` má výchozí hodnotu dneška v časové zóně aplikace. `bot` přijímá `OAI-SearchBot`, `Claude-SearchBot` nebo výchozí `all`. Limit je 1 až 100 a výchozí hodnota 50. Pro více dnů volejte každý den samostatně.
+
+`entries` vrací nejnovější záznamy s poli `time`, `bot`, `method`, `source_ip` a `http_status`. Odpověď uvádí `date`, `timezone` a použitý filtr `bot`. Chybějící nebo neplatnou IP adresu či stav značí `null`. Jméno bota vychází z User-Agentu. K potvrzení identity porovnejte zdrojovou IP s publikovanými rozsahy [OpenAI](https://openai.com/searchbot.json) a [Anthropic](https://claude.com/crawling/bots.json).
+
+`log_available=false` znamená, že soubor pro daný den chybí. `scanned_matches` udává počet shod ve zpracované části souboru včetně záznamů mimo limit výstupu. `truncated` hlásí překročení limitu záznamů, `scan_truncated` ořez vstupu na posledních 8 MiB a `malformed_records` počet nečitelných záznamů o dokončení požadavku v této části. Přehled zachytí požadavky, které prošly PHP vstupem CMS. Odpovědi vyřízené přímo hostingem, CDN nebo WAF se v něm neobjeví.
+
+Chyby vrací `400` pro neplatný dotaz, `401` bez platného klíče, `405` pro jinou metodu a `503` (`crawler_log_unavailable`) při chybě čtení.
+
 ### Obsah
 
 | Metoda | Endpoint | Popis |

@@ -13,6 +13,7 @@ use App\Repositories\PortfolioRepository;
 use App\Repositories\SiteRepository;
 use App\Services\BlogSyncService;
 use App\Services\Backup\BackupRunLog;
+use App\Services\CrawlerTrafficLog;
 use App\Services\HealthCheckService;
 use App\Services\MediaIngestionService;
 use App\Services\PortfolioPublishService;
@@ -24,7 +25,8 @@ class ApiController
     public function dispatch(string $uri): void
     {
         $path = rtrim(substr($uri, strlen('/api/v1')), '/');
-        if ($path === '/logs/backups' || $path === '/logs/health') {
+        $isLog = in_array($path, ['/logs/backups', '/logs/health', '/logs/crawlers'], true);
+        if ($isLog) {
             header('Cache-Control: no-store');
         }
         header('Content-Type: application/json; charset=UTF-8');
@@ -46,13 +48,13 @@ class ApiController
         $method = $_SERVER['REQUEST_METHOD'];
 
         // ── Articles ──────────────────────────────────────────────────────────
-        if ($path === '/logs/backups' || $path === '/logs/health') {
+        if ($isLog) {
             if ($method === 'GET') {
-                if ($path === '/logs/backups') {
-                    $this->backupLogs();
-                } else {
-                    $this->healthLogs();
-                }
+                match ($path) {
+                    '/logs/backups' => $this->backupLogs(),
+                    '/logs/health' => $this->healthLogs(),
+                    '/logs/crawlers' => $this->crawlerLogs(),
+                };
             } else {
                 header('Allow: GET, OPTIONS');
                 $this->methodNotAllowed();
@@ -112,6 +114,7 @@ class ApiController
                 'DELETE /api/v1/media/{id}',
                 'GET    /api/v1/logs/backups',
                 'GET    /api/v1/logs/health',
+                'GET    /api/v1/logs/crawlers',
             ]]);
         }
         exit;
@@ -138,6 +141,34 @@ class ApiController
         } catch (\RuntimeException | \JsonException $error) {
             http_response_code(503);
             echo json_encode(['error' => 'backup_log_unavailable']);
+        }
+    }
+
+    private function crawlerLogs(): void
+    {
+        $date = $_GET['date'] ?? date('Y-m-d');
+        $bot = $_GET['bot'] ?? 'all';
+        $limit = filter_var($_GET['limit'] ?? 50, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 100],
+        ]);
+        if (!is_string($date) || !is_string($bot) || $limit === false) {
+            http_response_code(400);
+            echo json_encode(['error' => 'invalid_log_query']);
+            return;
+        }
+        try {
+            $log = new CrawlerTrafficLog(dirname(__DIR__, 2) . '/storage/logs');
+            echo json_encode([
+                'date' => $date,
+                'timezone' => date_default_timezone_get(),
+                'bot' => $bot,
+            ] + $log->read($date, $bot, $limit), JSON_THROW_ON_ERROR);
+        } catch (\InvalidArgumentException $error) {
+            http_response_code(400);
+            echo json_encode(['error' => 'invalid_log_query']);
+        } catch (\RuntimeException | \JsonException $error) {
+            http_response_code(503);
+            echo json_encode(['error' => 'crawler_log_unavailable']);
         }
     }
 
