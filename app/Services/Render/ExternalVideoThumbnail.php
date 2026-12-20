@@ -87,8 +87,30 @@ final class ExternalVideoThumbnail
     public static function localUrl(string $videoUrl, ?string $mediaRoot = null): string
     {
         $relative = self::relativePath($videoUrl);
-        $root = realpath($mediaRoot ?? self::defaultMediaRoot());
-        if ($relative === '' || $root === false) {
+        if ($relative === '') {
+            return '';
+        }
+        // Release thumbnails ship with Git. Explicit roots keep CLI cache reads
+        // and writes confined to the media directory supplied by the caller.
+        $bundled = $mediaRoot === null && self::bundledFile($relative) !== '';
+        return $bundled || self::validImageFile($mediaRoot ?? self::defaultMediaRoot(), $relative) !== ''
+            ? '/media/' . $relative
+            : '';
+    }
+
+    /** Select only the release JPEGs corresponding to public video thumbnail URLs. */
+    public static function bundledFile(string $relative): string
+    {
+        if (!preg_match('~^video-thumbnails/(?:youtube-[A-Za-z0-9_-]{11}|vimeo-[1-9][0-9]{0,19}(?:-[a-f0-9]{24})?)\.jpg$~D', $relative)) {
+            return '';
+        }
+        return self::validImageFile(dirname(__DIR__, 3) . '/public/assets', $relative);
+    }
+
+    private static function validImageFile(string $base, string $relative): string
+    {
+        $root = realpath($base);
+        if ($root === false) {
             return '';
         }
         $candidate = $root . DIRECTORY_SEPARATOR . $relative;
@@ -99,7 +121,7 @@ final class ExternalVideoThumbnail
         }
         $size = @getimagesize($file);
         return $size !== false && $size[2] === IMAGETYPE_JPEG && $size[0] >= 240 && $size[1] >= 135
-            ? '/media/' . $relative
+            ? $file
             : '';
     }
 

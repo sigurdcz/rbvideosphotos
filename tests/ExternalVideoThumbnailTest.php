@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\Render\ExternalVideoThumbnail;
+use App\Services\Render\ExternalVideoPreview;
 
 function register_external_video_thumbnail_tests(callable $test, callable $assert): void
 {
@@ -27,6 +28,26 @@ function register_external_video_thumbnail_tests(callable $test, callable $asser
         ] as $invalid) {
             $assert(ExternalVideoThumbnail::relativePath($invalid) === '');
         }
+    });
+
+    $test('release thumbnails use tracked JPEGs and remain specific to each video', static function () use ($assert): void {
+        $youtube = 'https://youtu.be/L-zaa5hj-aU';
+        $vimeo = 'https://player.vimeo.com/video/1237043595';
+        $youtubePoster = '/media/video-thumbnails/youtube-L-zaa5hj-aU.jpg';
+        $vimeoPoster = '/media/video-thumbnails/vimeo-1237043595.jpg';
+        $assert(ExternalVideoThumbnail::localUrl($youtube) === $youtubePoster);
+        $assert(ExternalVideoThumbnail::localUrl($vimeo) === $vimeoPoster);
+        $assert(ExternalVideoThumbnail::bundledFile(ExternalVideoThumbnail::relativePath($vimeo))
+            === realpath(dirname(__DIR__) . '/public/assets/video-thumbnails/vimeo-1237043595.jpg'));
+        $assert(ExternalVideoThumbnail::bundledFile('video-thumbnails/../logo.jpg') === '');
+
+        $html = ExternalVideoPreview::replaceEmbeds(
+            '<iframe src="' . $vimeo . '" data-cms-video-poster="' . $youtubePoster . '"></iframe>'
+            . '<iframe src="' . $vimeo . '" data-cms-video-poster="/media/editorial-cover.jpg"></iframe>'
+        );
+        $assert(str_contains($html, 'src="' . $vimeoPoster . '"'));
+        $assert(str_contains($html, 'src="/media/editorial-cover.jpg"'));
+        $assert(!str_contains($html, $youtubePoster) && !str_contains($html, '<iframe'));
     });
 
     $test('thumbnail import stores a real JPEG and rejects provider placeholders and foreign CDN URLs', static function () use ($assert): void {

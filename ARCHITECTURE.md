@@ -325,8 +325,10 @@ Blog a portfolio sdileji layout a navigaci, ale maji vlastni tabulky a renderer:
 Prime slugy bez `/blog/` a `/nase-prace/` prefixu jsou zamerne. `tryRedirectLegacyContentPath()` drzi 301 redirect ze starych cest.
 
 Verejne nahledy videi uprednostnuji vlastni media daneho portfolia (thumbnail,
-hero nebo fotografie galerie). U videa bez vlastniho snimku se pouzije skutecny
-nahled z `storage/media/video-thumbnails/`, dostupny pod `/media/video-thumbnails/`.
+hero nebo fotografie galerie). Skutecne snimky zahrnute do vydani jsou v Gitu
+pod `public/assets/video-thumbnails/`. Ostatni pripravene snimky se ctou ze
+`storage/media/video-thumbnails/`. V obou pripadech je verejna adresa
+`/media/video-thumbnails/` a prednost ma snimek zahrnuty do vydani.
 Kazdy prehravac ma vlastni nahled podle poskytovatele a ID videa. Graficka ikona
 `/assets/video-placeholder.svg` se zobrazi, dokud mistni snimek neni k dispozici.
 Explicitni obrazek uvodni sekce zustava vychozim posterem. Pokud chybi, lze pouzit

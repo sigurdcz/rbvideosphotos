@@ -112,9 +112,11 @@ function tryServePublicAssetWithoutSession(string $uri): bool
     $isAsset = str_starts_with($uri, '/assets/');
     if (!$isMedia && !$isAsset) return false;
 
-    $base = realpath($isMedia ? dirname(__DIR__) . '/storage/media' : __DIR__ . '/assets');
     $relative = ltrim(substr($uri, strlen($isMedia ? '/media/' : '/assets/')), '/');
-    $file = realpath(($isMedia ? dirname(__DIR__) . '/storage/media/' : __DIR__ . '/assets/') . $relative);
+    $bundledPoster = $isMedia ? \App\Services\Render\ExternalVideoThumbnail::bundledFile($relative) : '';
+    $basePath = $isMedia && $bundledPoster === '' ? dirname(__DIR__) . '/storage/media' : __DIR__ . '/assets';
+    $base = realpath($basePath);
+    $file = $bundledPoster !== '' ? $bundledPoster : realpath($basePath . '/' . $relative);
     if ($base === false || $file === false || !str_starts_with($file, $base . DIRECTORY_SEPARATOR) || !is_file($file)) {
         return false;
     }
