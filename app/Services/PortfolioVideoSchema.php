@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Core\Logger;
 use App\Repositories\PortfolioRepository;
+use App\Services\Render\PortfolioVisual;
 
 /** Shared metadata for the primary video in live pages and standalone exports. */
 final class PortfolioVideoSchema
@@ -17,11 +18,14 @@ final class PortfolioVideoSchema
             return [];
         }
 
-        // Explicit sources: editor-owned portfolio image, then the actual YouTube
-        // video's thumbnail. Never substitute a site logo or unrelated OG image.
+        // JSON-LD URLs are metadata for crawlers. The browser's visible player and
+        // poster are rendered separately, using a local image only.
         $thumbnail = trim((string)$imageUrl);
-        if ($thumbnail === '') {
-            $thumbnail = PortfolioRepository::youtubeThumbnail($videoUrl);
+        if (parse_url($thumbnail, PHP_URL_PATH) === PortfolioVisual::VIDEO_PLACEHOLDER) {
+            $thumbnail = '';
+        }
+        if ($thumbnail === '' && preg_match('~^https://www\.youtube\.com/embed/([A-Za-z0-9_-]{11})(?:[?&]|$)~', PortfolioRepository::embedUrl($videoUrl), $match)) {
+            $thumbnail = 'https://img.youtube.com/vi/' . $match[1] . '/hqdefault.jpg';
         }
         if (str_starts_with($thumbnail, '//')) {
             $thumbnail = 'https:' . $thumbnail;

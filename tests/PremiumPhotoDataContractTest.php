@@ -312,7 +312,13 @@ function register_premium_photo_data_contract_tests(callable $test, callable $as
         $homepageContent = (string)file_get_contents(dirname(__DIR__) . '/app/Services/HomepageContentService.php');
         $qualityOrder = "['storage_path'] ?? \$media['medium_path'] ?? \$media['thumb_path']";
         $assert(str_contains($blogListingData, $qualityOrder), 'Blog listing still stretches a derivative before original media.');
-        $assert(str_contains($portfolioListingData, "['storage_path'] ?? \$photos[0]['medium_path'] ?? \$photos[0]['thumb_path']"), 'Portfolio listing still stretches a derivative before original media.');
+        $visual = \App\Services\Render\PortfolioVisual::forEntry([], [
+            'storage_path' => 'storage/media/original.jpg',
+            'medium_path' => 'storage/media/medium.webp',
+            'thumb_path' => 'storage/media/thumb.webp',
+        ]);
+        $assert(str_contains($portfolioListingData, "'thumb' => \$visual['listingThumb']")
+            && $visual['listingThumb'] === '/media/original.jpg', 'Portfolio listing still stretches a derivative before original media.');
         $assert(str_contains($homepageContent, $qualityOrder), 'Homepage blog still stretches a derivative before original media.');
 
         $service = ViewFactory::forTheme('premium-photo', [], 'views')->render('partials/home-service-card', [

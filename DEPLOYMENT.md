@@ -13,6 +13,7 @@ Aktualni aplikacni zdroje pochazeji ze `sigurdcz/seo-cms`, commit `b8da8da028787
 - FTPS port 21, Composer produkcni zavislosti a samostatny `_deploy` artefakt.
 - Komentar `<!-- SW version: v_1.3.0 -->` ve zdroji verejnych stranek cte verzi z `App\Core\Version::APP`.
 - `.env`, media, cache, logy, publikovany obsah a generovane assety patri serveru a neprenaseji se.
+- Schválené náhledy YouTube a Vimeo v `public/assets/video-thumbnails/` jsou součástí konkrétního vydání. Standardní workflow je přenese s kódem a web je zpřístupní pod `/media/video-thumbnails/`. Ostatní média ve `storage/media/` zůstávají na serveru.
 - Lokalni `.agents`, `.codex`, `.codex-qa`, `.tmp*`, zaloha `.htaccess` a testy se do artefaktu nedostanou. Prenesene docasne PHP helpery navic odmitaji HTTP a bezi jen pres CLI.
 - GitHub Actions zde neprovadi automaticky migrace ani reset databaze. `deploy-maintenance.php` zustava neaktivni placeholder HTTP 404.
 

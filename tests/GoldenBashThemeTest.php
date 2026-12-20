@@ -537,7 +537,13 @@ function register_golden_bash_theme_tests(callable $test, callable $assert): voi
             && str_contains($portfolioDetailCss, 'width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;aspect-ratio:1')
             && str_contains($portfolioDetailCss, 'background:transparent!important;box-shadow:none!important')
             && str_contains($portfolioPublisher, 'aspect-ratio:1;padding:0!important'), 'Portfolio lightbox controls must remain exact transparent circles despite inherited global button sizing.');
-        $assert(str_contains($frontController, "\$mediaItems[0]['storage_path'] ?? \$mediaItems[0]['medium_path'] ?? \$mediaItems[0]['thumb_path']")
+        $visual = \App\Services\Render\PortfolioVisual::forEntry([], [
+            'storage_path' => 'storage/media/original.jpg',
+            'medium_path' => 'storage/media/medium.webp',
+            'thumb_path' => 'storage/media/thumb.webp',
+        ]);
+        $assert(str_contains($frontController, "PortfolioVisual::forEntry(\$entry, \$cover)['fullHero']")
+            && $visual['fullHero'] === '/media/original.jpg'
             && str_contains($frontController, "\$media['storage_path'] ?? \$media['medium_path'] ?? \$media['thumb_path']"), 'Large homepage hero fallbacks must prefer the original media over thumbnail derivatives.');
         $assert(str_contains($setupController, 'DemoContentBatchService')
             && str_contains($setupController, 'demoContentStart')

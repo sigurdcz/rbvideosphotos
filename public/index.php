@@ -112,9 +112,11 @@ function tryServePublicAssetWithoutSession(string $uri): bool
     $isAsset = str_starts_with($uri, '/assets/');
     if (!$isMedia && !$isAsset) return false;
 
-    $base = realpath($isMedia ? dirname(__DIR__) . '/storage/media' : __DIR__ . '/assets');
     $relative = ltrim(substr($uri, strlen($isMedia ? '/media/' : '/assets/')), '/');
-    $file = realpath(($isMedia ? dirname(__DIR__) . '/storage/media/' : __DIR__ . '/assets/') . $relative);
+    $bundledPoster = $isMedia ? \App\Services\Render\ExternalVideoThumbnail::bundledFile($relative) : '';
+    $basePath = $isMedia && $bundledPoster === '' ? dirname(__DIR__) . '/storage/media' : __DIR__ . '/assets';
+    $base = realpath($basePath);
+    $file = $bundledPoster !== '' ? $bundledPoster : realpath($basePath . '/' . $relative);
     if ($base === false || $file === false || !str_starts_with($file, $base . DIRECTORY_SEPARATOR) || !is_file($file)) {
         return false;
     }
@@ -1567,18 +1569,10 @@ function resolveHomepageHeroImageUrl(int $siteId): string
 
         $entries = $portfolioRepo->allPublished($siteId);
         foreach (array_slice($entries, 0, 3) as $entry) {
-            $mediaItems = $portfolioRepo->getMedia((int)$entry['id']);
-            if (!empty($mediaItems)) {
-                $candidate = (string)($mediaItems[0]['storage_path'] ?? $mediaItems[0]['medium_path'] ?? $mediaItems[0]['thumb_path'] ?? '');
-                $url = publicMediaUrl($candidate);
-                if ($url !== '') {
-                    return $url;
-                }
-            }
-
-            $thumb = !empty($entry['video_url']) ? PortfolioRepository::youtubeThumbnail((string)$entry['video_url']) : '';
-            if ($thumb !== '') {
-                return $thumb;
+            $cover = $portfolioRepo->getMedia((int)$entry['id'], 1)[0] ?? null;
+            $image = \App\Services\Render\PortfolioVisual::forEntry($entry, $cover)['fullHero'];
+            if ($image !== '') {
+                return $image;
             }
         }
 

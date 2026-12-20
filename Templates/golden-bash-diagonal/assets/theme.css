@@ -2650,7 +2650,7 @@ body.theme-golden-bash:has(.gb-main>.gb-about-hero) .material-symbols-outlined{
     white-space:normal!important;
   }
   body.theme-golden-bash .gb-footer .site-footer-bottom{padding-right:78px!important}
-  body.theme-golden-bash .gb-footer .site-footer-bottom .cookie-consent-link{display:none!important}
+  body.theme-golden-bash .gb-footer .site-footer-bottom .cookie-consent-link{display:inline-flex!important;min-height:44px;font-size:12px;white-space:nowrap}
 }
 
 /* Final mobile navigation/hero polish: centered close icon and borderless benefits panel. */

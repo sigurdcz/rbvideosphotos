@@ -1,17 +1,6 @@
 <?php
 $pageTitle = 'Naše práce';
 $h = fn($v) => htmlspecialchars((string)($v ?? ''));
-$publicMediaUrl = static function (?string $path): string {
-    $normalized = str_replace('\\', '/', trim((string)$path));
-    if ($normalized === '') return '';
-    if (preg_match('~https?://[^/]+(/storage/media/.*)$~i', $normalized, $m)) {
-        return '/media/' . ltrim(substr($m[1], strlen('/storage/media/')), '/');
-    }
-    if (str_starts_with($normalized, '/media/')) return $normalized;
-    if (str_starts_with($normalized, '/storage/media/')) return '/media/' . ltrim(substr($normalized, strlen('/storage/media/')), '/');
-    if (str_starts_with($normalized, 'storage/media/')) return '/media/' . ltrim(substr($normalized, strlen('storage/media/')), '/');
-    return '/' . ltrim($normalized, '/');
-};
 ob_start();
 ?>
 <div class="page-header">
@@ -31,13 +20,7 @@ ob_start();
 <?php else: ?>
 <div class="media-grid media-grid--manage">
   <?php foreach ($entries as $e):
-    $thumb = '';
-    if ($e['video_url']) {
-        $thumb = \App\Repositories\PortfolioRepository::youtubeThumbnail($e['video_url']);
-    }
-    if (!$thumb && $e['_first_media']) {
-        $thumb = $publicMediaUrl((string)($e['_first_media']['storage_path'] ?? ''));
-    }
+    $thumb = $e['_thumbnail'];
   ?>
   <div class="media-card media-card--manage">
     <div class="media-card-preview">

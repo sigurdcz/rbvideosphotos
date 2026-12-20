@@ -33,6 +33,28 @@ function register_portfolio_video_schema_tests(callable $test, callable $assert)
         $assert($vimeo['thumbnailUrl'] === 'https://example.test/media/vimeo-cover.jpg');
         $assert(PortfolioVideoSchema::build([], ['video_url' => 'https://vimeo.com/12345'], 'https://example.test/wedding') === [], 'Missing Vimeo image must not produce incomplete VideoObject or a fake thumbnail.');
     });
+    $test('portfolio previews stay local while search metadata retains the exact video thumbnail', static function () use ($assert): void {
+        $entry = ['video_url' => 'https://youtu.be/su0hKnBnCKw'];
+        $media = [
+            'storage_path' => 'storage/media/original.jpg',
+            'medium_path' => 'storage/media/medium.webp',
+            'large_path' => 'storage/media/large.webp',
+        ];
+        $preview = \App\Services\Render\PortfolioVisual::forEntry($entry, $media);
+        $assert($preview['thumb'] === '/media/medium.webp' && $preview['poster'] === '/media/large.webp');
+        $previewWithoutImage = \App\Services\Render\PortfolioVisual::forEntry($entry, null);
+        $bundled = '/media/video-thumbnails/youtube-su0hKnBnCKw.jpg';
+        $assert($previewWithoutImage['thumb'] === $bundled && $previewWithoutImage['poster'] === $bundled);
+        $assert($previewWithoutImage['fullHero'] === '', 'A video thumbnail must not replace the real homepage hero.');
+
+        $graphic = \App\Services\Render\PortfolioVisual::VIDEO_PLACEHOLDER;
+        $unavailable = \App\Services\Render\PortfolioVisual::forEntry(['video_url' => 'https://youtu.be/QaDummy_123'], null);
+        $assert($unavailable['thumb'] === $graphic && $unavailable['poster'] === $graphic);
+        $site = ['domain' => 'https://example.test'];
+        $schema = PortfolioVideoSchema::build($site, $entry, 'https://example.test/wedding', $graphic);
+        $assert($schema['thumbnailUrl'] === 'https://img.youtube.com/vi/su0hKnBnCKw/hqdefault.jpg');
+        $assert(PortfolioVideoSchema::build($site, ['video_url' => 'https://vimeo.com/12345'], 'https://example.test/wedding', $graphic) === []);
+    });
     $test('live and standalone portfolio export use the same video schema builder', static function () use ($assert): void {
         foreach (['public/index.php', 'app/Services/PortfolioPublishService.php'] as $file) {
             $assert(str_contains(file_get_contents(dirname(__DIR__) . '/' . $file), 'PortfolioVideoSchema::build('));
@@ -86,7 +108,8 @@ function register_portfolio_video_schema_tests(callable $test, callable $assert)
             }
             $assert(count($videos) === 1, 'Export must contain exactly one primary VideoObject.');
             $assert($videos[0]['thumbnailUrl'] === 'https://img.youtube.com/vi/su0hKnBnCKw/hqdefault.jpg');
-            $assert(str_contains($html, 'src="' . $videos[0]['embedUrl'] . '"'), 'Metadata must describe the displayed video even if the mirror column differs.');
+            $assert(str_contains($html, 'data-cms-video="https://www.youtube-nocookie.com/embed/su0hKnBnCKw"'), 'Metadata must describe the consent-gated video even if the mirror column differs.');
+            $assert(!preg_match('~<(?:img|iframe)\b[^>]*\bsrc="https://(?:www\.youtube(?:-nocookie)?\.com|img\.youtube\.com)/~i', $html), 'The export must not fetch a YouTube player or poster before consent.');
         } finally {
             if (is_file($directory . '/index.html')) unlink($directory . '/index.html');
             if (is_dir($directory)) rmdir($directory);

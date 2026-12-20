@@ -319,17 +319,15 @@ class PortfolioRepository
     }
 
     /**
-     * The same list prepared for views: the original URL, its embed URL and the
-     * YouTube thumbnail ('' for Vimeo, which needs a network call to resolve).
+     * The portfolio cover is resolved separately from local media by PortfolioVisual.
      *
-     * @return list<array{url:string,embed_url:string,thumbnail:string,sort_order:int}>
+     * @return list<array{url:string,embed_url:string,sort_order:int}>
      */
     public function getVideos(int $portfolioId): array
     {
         return array_map(static fn(array $row): array => [
             'url' => $row['url'],
             'embed_url' => self::embedUrl($row['url']),
-            'thumbnail' => self::youtubeThumbnail($row['url']),
             'sort_order' => $row['sort_order'],
         ], $this->fetchVideoRows($portfolioId));
     }
@@ -383,15 +381,6 @@ class PortfolioRepository
             return 'https://player.vimeo.com/video/' . $m[1] . '?dnt=1';
         }
         return $url;
-    }
-
-    /** Return YouTube hqdefault thumbnail URL, or empty string. */
-    public static function youtubeThumbnail(string $url): string
-    {
-        if (preg_match('~(?:youtube\.com/watch\?.*v=|youtu\.be/|youtube\.com/embed/)([A-Za-z0-9_-]{11})~', $url, $m)) {
-            return 'https://img.youtube.com/vi/' . $m[1] . '/hqdefault.jpg';
-        }
-        return '';
     }
 
     /**

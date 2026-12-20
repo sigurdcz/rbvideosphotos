@@ -7,6 +7,7 @@ namespace App\ViewModels;
 use App\Repositories\PortfolioRepository;
 use App\Services\Render\MediaUrlResolver;
 use App\Services\Render\ArticleVisual;
+use App\Services\Render\PortfolioVisual;
 
 /**
  * Pure data provider for the `portfolio-detail` archetype
@@ -31,11 +32,12 @@ final class PortfolioDetailData
 {
     /**
      * @param array $entry a portfolio_entries row (already fetched by the caller)
-     * @return array{entry: array{title:string,meta_title:string,description:string,video_embed_url:string,videos:list<array{url:string,embed_url:string,thumbnail:string}>,meta_description:string,hero_image:string}, gallery: list<array{thumb:string,medium:string,full:string,alt:string}>}
+     * @return array{entry: array{title:string,meta_title:string,description:string,video_embed_url:string,video_poster:string,videos:list<array{url:string,embed_url:string,sort_order:int}>,meta_description:string,hero_image:string}, gallery: list<array{thumb:string,medium:string,full:string,alt:string}>}
      */
     public static function forEntry(array $entry): array
     {
-        $mediaItems = (new PortfolioRepository())->getMedia((int)($entry['id'] ?? 0));
+        $repo = new PortfolioRepository();
+        $mediaItems = $repo->getMedia((int)($entry['id'] ?? 0));
 
         $gallery = [];
         foreach ($mediaItems as $media) {
@@ -54,9 +56,11 @@ final class PortfolioDetailData
         // Every video of the entry, in admin order. `video_embed_url` stays the first
         // one, so an entry with a single video renders exactly as it did before.
         $videos = empty($entry['is_intro_article'])
-            ? (new PortfolioRepository())->getVideos((int)($entry['id'] ?? 0))
+            ? $repo->getVideos((int)($entry['id'] ?? 0))
             : [];
         $embedUrl = (string)($videos[0]['embed_url'] ?? '');
+        $entry['video_url'] = $videos[0]['url'] ?? '';
+        $visual = PortfolioVisual::forEntry($entry, $mediaItems[0] ?? null);
 
         $description = (string)($entry['description'] ?? '');
         // Byte-for-byte the old inline logic: `?? strip_tags(...)` only falls back
@@ -69,9 +73,10 @@ final class PortfolioDetailData
                 'meta_title' => trim((string)($entry['meta_title'] ?? '')) ?: (string)($entry['title'] ?? ''),
                 'description' => $description,
                 'video_embed_url' => $embedUrl,
+                'video_poster' => $visual['poster'],
                 'videos' => $videos,
                 'meta_description' => $metaDescription,
-                'hero_image' => ArticleVisual::url(ArticleVisual::media($entry, 'hero')) ?: ($gallery[0]['medium'] ?? ''),
+                'hero_image' => $visual['hero'],
                 'hero_focus_x' => ArticleVisual::focusX($entry, 'hero'),
                 'hero_focus_y' => ArticleVisual::focusY($entry, 'hero'),
             ],
