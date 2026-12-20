@@ -94,7 +94,7 @@ final class ExternalVideoThumbnail
         $candidate = $root . DIRECTORY_SEPARATOR . $relative;
         $file = realpath($candidate);
         if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)
-            || !is_file($file) || !is_readable($file) || is_link($candidate)) {
+            || !is_file($file) || is_link($candidate)) {
             return '';
         }
         $size = @getimagesize($file);
