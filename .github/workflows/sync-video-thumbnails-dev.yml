@@ -1,0 +1,102 @@
+name: Sync external video thumbnails (staging)
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - '.github/workflows/sync-video-thumbnails-dev.yml'
+      - 'bin/sync-external-video-thumbnails.php'
+      - 'app/Services/Render/ExternalVideoThumbnail.php'
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Replace cached thumbnails with the current provider versions
+        type: boolean
+        default: false
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync-thumbnails:
+    if: github.ref == 'refs/heads/dev'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      STAGING_ORIGIN: https://staging.rbvideosphotos.cz
+      THUMBNAIL_ROOT: ./.tmp-video-thumbnails
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Setup PHP & Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: gd, dom, mbstring
+          tools: composer
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Discover and download actual thumbnails
+        env:
+          REFRESH_THUMBNAILS: "${{ inputs.refresh }}"
+        run: |
+          mkdir -p "$THUMBNAIL_ROOT"
+          if [[ "$REFRESH_THUMBNAILS" == "true" ]]; then
+            mode=--refresh
+          else
+            mode=--skip-existing
+          fi
+          php bin/sync-external-video-thumbnails.php \
+            --origin="$STAGING_ORIGIN" --media-root="$THUMBNAIL_ROOT" "$mode"
+
+      - name: Transfer thumbnails to staging media over FTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing environment staging secret: $name"
+              exit 1
+            fi
+          done
+          files=("$THUMBNAIL_ROOT"/video-thumbnails/*.jpg)
+          if ((${#files[@]} == 0)); then
+            echo "All discovered thumbnails are already on staging."
+            exit 0
+          fi
+          for file in "${files[@]}"; do
+            name="$(basename "$file")"
+            if [[ ! "$name" =~ ^(youtube-[A-Za-z0-9_-]{11}|vimeo-[1-9][0-9]{0,19}(-[a-f0-9]{24})?)\.jpg$ ]]; then
+              echo "::error::Invalid generated thumbnail filename"
+              exit 1
+            fi
+            temporary=".$name.$GITHUB_RUN_ID.tmp"
+            # Use the same FTPS certificate policy as the existing staging deployment.
+            # Upload into a temporary name and rename only after the transfer completes.
+            curl --ssl-reqd --insecure --silent --show-error --fail \
+              --connect-timeout 15 --max-time 60 --ftp-create-dirs \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" --upload-file "$file" \
+              --quote "-RNFR /storage/media/video-thumbnails/$temporary" \
+              --quote "-RNTO /storage/media/video-thumbnails/$name" \
+              "ftp://$FTP_SERVER/storage/media/video-thumbnails/$temporary"
+
+            verified="$RUNNER_TEMP/verified-$name"
+            curl --fail --silent --show-error --retry 2 --retry-delay 2 \
+              --output "$verified" "$STAGING_ORIGIN/media/video-thumbnails/$name?verify=$GITHUB_RUN_ID"
+            cmp -- "$file" "$verified"
+            echo "Verified $name on staging"
+          done

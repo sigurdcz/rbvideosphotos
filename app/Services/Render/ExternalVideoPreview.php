@@ -43,6 +43,11 @@ final class ExternalVideoPreview
                     $query['dnt'] = '1';
                 }
                 $url .= $query ? '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986) : '';
+                // A provider-derived poster is tied to this iframe, including when
+                // a portfolio contains several videos. Explicit CMS images stay in use.
+                if ($poster === PortfolioVisual::VIDEO_PLACEHOLDER || str_starts_with($poster, '/media/video-thumbnails/')) {
+                    $poster = ExternalVideoThumbnail::localUrl($url) ?: PortfolioVisual::VIDEO_PLACEHOLDER;
+                }
                 $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
                 return '<div class="cms-video-preview" data-cms-video="' . $escape($url) . '" data-cms-video-title="' . $escape($title) . '" data-cms-video-poster="' . $escape($poster) . '">'
                     . '<img class="cms-video-preview__poster" src="' . $escape($poster) . '" alt="" loading="lazy" decoding="async">'

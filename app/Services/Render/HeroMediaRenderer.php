@@ -102,11 +102,20 @@ final class HeroMediaRenderer
         foreach ($kinds as $kind) {
             $pick = static fn(string $width): string => $sources[$width][$kind];
             $embed = $kind === 'embed';
+            $localPoster = $posterUrl;
+            if ($embed && $localPoster === '') {
+                foreach (['desktop', 'tablet', 'mobile'] as $width) {
+                    $localPoster = ExternalVideoThumbnail::localUrl($pick($width));
+                    if ($localPoster !== '') {
+                        break;
+                    }
+                }
+            }
             $html .= \App\View\ViewFactory::forTheme(null)->render('partials/hero-video', [
                 'embedUrl' => $embed ? $pick('desktop') : '',
                 'directUrl' => $embed ? '' : $pick('desktop'),
                 'kind' => $kind,
-                'posterUrl' => $posterUrl,
+                'posterUrl' => $localPoster,
                 'videoPosterUrl' => $videoPosterUrl,
                 'autoplay' => $autoplay,
                 'tabletEmbedUrl' => $embed ? $pick('tablet') : '',

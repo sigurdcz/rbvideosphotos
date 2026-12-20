@@ -378,6 +378,8 @@ register_view_engine_tests($test, $assert);
 // from explicit data and checks the PHTML layout against applyLayout().
 require __DIR__ . '/Phase3PartialsTest.php';
 register_phase3_partials_tests($test, $assert);
+require __DIR__ . '/ExternalVideoThumbnailTest.php';
+register_external_video_thumbnail_tests($test, $assert);
 
 // Phase 6: theme manifest v2 (views_dir activation + per-page content overrides).
 // DB-free — writes a throwaway fixture theme under Templates/ and removes it.

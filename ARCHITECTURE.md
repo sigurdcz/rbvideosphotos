@@ -324,9 +324,19 @@ Blog a portfolio sdileji layout a navigaci, ale maji vlastni tabulky a renderer:
 
 Prime slugy bez `/blog/` a `/nase-prace/` prefixu jsou zamerne. `tryRedirectLegacyContentPath()` drzi 301 redirect ze starych cest.
 
-Verejne nahledy videi vybiraji pouze vlastni media daneho portfolia (thumbnail,
-hero nebo fotografie galerie). Pokud zadne neexistuje, zobrazi mistni graficky
-nahled `/assets/video-placeholder.svg`. Externi video se aktivuje po souhlasu.
+Verejne nahledy videi uprednostnuji vlastni media daneho portfolia (thumbnail,
+hero nebo fotografie galerie). U videa bez vlastniho snimku se pouzije skutecny
+nahled z `storage/media/video-thumbnails/`, dostupny pod `/media/video-thumbnails/`.
+Kazdy prehravac ma vlastni nahled podle poskytovatele a ID videa. Graficka ikona
+`/assets/video-placeholder.svg` se zobrazi, dokud mistni snimek neni k dispozici.
+Explicitni obrazek uvodni sekce zustava vychozim posterem. Pokud chybi, lze pouzit
+mistni snimek videa.
+
+Import provadi prikaz `bin/sync-external-video-thumbnails.php` mimo pozadavky
+navstevniku. Z verejne sitemapy a HTML zjisti adresy prehravacu, stahne obrazky
+z YouTube nebo pres Vimeo oEmbed, zkontroluje format a ulozi JPEG. Chybu stazeni
+vypise s navratovym kodem 1. Vykreslovani cte pouze jiz ulozene soubory.
+Externi prehravac se aktivuje po souhlasu.
 
 Video strukturovana data sdili `PortfolioVideoSchema::build()` mezi live
 `renderPortfolioVideoJsonLd()` a standalone `PortfolioPublishService::publishEntry()`.
