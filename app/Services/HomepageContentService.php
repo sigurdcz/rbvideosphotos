@@ -14,6 +14,7 @@ use App\Repositories\SiteRepository;
 use App\View\ViewFactory;
 use App\ViewModels\HomepageData;
 use App\Services\Render\ArticleVisual;
+use App\Services\Render\PortfolioVisual;
 
 class HomepageContentService
 {
@@ -387,17 +388,8 @@ class HomepageContentService
         foreach ($entries as $entry) {
             $photos = $this->portfolio->getMedia((int)$entry['id']);
             $hasVideo = !empty($entry['video_url']);
-            $thumb = $hasVideo ? PortfolioRepository::youtubeThumbnail((string)$entry['video_url']) : '';
+            $thumb = PortfolioVisual::forEntry($entry, $photos[0] ?? null)['thumb'];
             $videoEmbedUrl = $hasVideo ? PortfolioRepository::embedUrl((string)$entry['video_url']) : '';
-
-            if ($thumb === '' && !empty($photos)) {
-                $thumbFile = $photos[0]['medium_path'] ?? $photos[0]['thumb_path'] ?? $photos[0]['storage_path'] ?? '';
-                $thumb = $this->publicMediaUrl((string)$thumbFile);
-            }
-            $customThumb = ArticleVisual::url(ArticleVisual::media($entry, 'thumbnail'));
-            if ($customThumb !== '') {
-                $thumb = $customThumb;
-            }
 
             $photoData = [];
             // The hidden strip is also the lightbox data source. Keep the cover
@@ -423,24 +415,13 @@ class HomepageContentService
     {
         $stories = [];
         foreach ($this->portfolio->allPublished($siteId) as $entry) {
-            $videoThumb = empty($entry['is_intro_article'])
-                ? PortfolioRepository::youtubeThumbnail((string)($entry['video_url'] ?? ''))
-                : '';
             $cover = $this->portfolio->getMedia((int)$entry['id'], 1)[0] ?? null;
-            $thumbnail = ArticleVisual::media($entry, 'thumbnail');
-            $heroMedia = ArticleVisual::media($entry, 'hero');
-            $thumb = ArticleVisual::url($thumbnail);
-            $hero = ArticleVisual::previewUrl($heroMedia);
-            $coverUrl = ArticleVisual::url($cover);
-            $usesVideoPoster = $hero === '' && $thumb === '' && $videoThumb !== '';
-            $display = $hero ?: (ArticleVisual::previewUrl($thumbnail) ?: ($videoThumb ?: ArticleVisual::previewUrl($cover)));
-            $hdPoster = $usesVideoPoster ? str_replace('/hqdefault.jpg', '/maxresdefault.jpg', $videoThumb) : '';
+            $visual = PortfolioVisual::forEntry($entry, $cover);
             $stories[] = HomepageData::portfolioStory(
                 $entry,
-                $thumb ?: ($videoThumb ?: ($coverUrl ?: ArticleVisual::url($heroMedia))),
-                $display,
-                $hero !== '',
-                $hdPoster
+                $visual['thumb'],
+                $visual['poster'],
+                $visual['hasHero']
             );
         }
         usort($stories, static fn(array $a, array $b): int =>

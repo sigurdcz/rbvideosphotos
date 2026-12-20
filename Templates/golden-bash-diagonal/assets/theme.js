@@ -490,48 +490,34 @@
       animations.set(node, node.animate(frames, { duration: duration, easing: 'ease-out', fill: fill || 'none' }));
     }
 
-    function loadPreview(row, upgrading) {
+    function loadPreview(row) {
       var data = row.node.dataset;
       var revision = ++previewRevision;
-      if (!upgrading) {
-        if (data.image && !image.hidden && !reducedMotion.matches) {
-          reveal(image, [{ opacity: 1 }, { opacity: .18 }], 105, 'forwards');
-        } else {
-          image.hidden = true;
-        }
+      if (!data.image) {
+        image.hidden = true;
+        return;
       }
-      if (!data.image) return;
-
-      function load(source, highResolution) {
-        var candidate = new Image();
-        function tryStandard() {
-          if (revision !== previewRevision || !highResolution) return;
-          if (!upgrading) load(data.image, false);
-        }
-        candidate.onerror = function () {
-          if (revision !== previewRevision) return;
-          if (highResolution) tryStandard();
-          else image.hidden = true;
-        };
-        candidate.onload = function () {
-          if (revision !== previewRevision) return;
-          if (highResolution && candidate.naturalWidth < 720) {
-            tryStandard();
-            return;
-          }
-          image.classList.toggle('gb-showcase__image--youtube', source.endsWith('/hqdefault.jpg'));
-          image.dataset.hdReady = highResolution ? '1' : '0';
-          image.removeAttribute('srcset');
-          image.removeAttribute('sizes');
-          image.src = source;
-          image.style.objectPosition = data.imagePosition;
-          image.hidden = false;
-          reveal(image, [{ opacity: .46 }, { opacity: 1 }], 180);
-        };
-        candidate.src = source;
+      if (!image.hidden && !reducedMotion.matches) {
+        reveal(image, [{ opacity: 1 }, { opacity: .18 }], 105, 'forwards');
+      } else {
+        image.hidden = true;
       }
-
-      load(data.hdPoster || data.image, Boolean(data.hdPoster));
+      var candidate = new Image();
+      candidate.onerror = function () {
+        if (revision !== previewRevision) return;
+        image.hidden = true;
+        console.error('Náhled portfolia se nepodařilo načíst.');
+      };
+      candidate.onload = function () {
+        if (revision !== previewRevision) return;
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        image.src = candidate.src;
+        image.style.objectPosition = data.imagePosition;
+        image.hidden = false;
+        reveal(image, [{ opacity: .46 }, { opacity: 1 }], 180);
+      };
+      candidate.src = data.image;
     }
 
     function render() {
@@ -553,7 +539,7 @@
         featureCard.toggleAttribute('data-feature-article', Boolean(data.article));
         detailLabel.textContent = data.article ? 'Přečíst příběh' : 'Zobrazit celý příběh';
         feature = current;
-        loadPreview(current, false);
+        loadPreview(current);
         reveal(copy, [{ opacity: .62, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 160);
         reveal(list, [{ opacity: .74 }, { opacity: 1 }], 155);
       }
@@ -604,15 +590,6 @@
     });
     showcase.dataset.ready = '1';
     render();
-    var initial = feature;
-    if (initial.node.dataset.hdPoster) {
-      var observer = new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting) return;
-        observer.disconnect();
-        if (feature === initial && previewRevision === 0) loadPreview(initial, true);
-      }, { rootMargin: '240px' });
-      observer.observe(layout);
-    }
   }
 
   if (services && !services.hasAttribute('data-home-about-cards')) {
@@ -955,7 +932,7 @@
           '<div class="gb-work-lightbox__frame">' +
             '<button class="gb-work-lightbox__arrow gb-work-lightbox__arrow--prev" type="button" aria-label="P\u0159edchoz\u00ed fotografie"></button>' +
             '<button class="gb-work-lightbox__image-button" type="button" aria-label="Dal\u0161\u00ed fotografie"><img src="" alt=""></button>' +
-            '<div class="gb-work-lightbox__video"><iframe src="" title="" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" loading="lazy" frameborder="0"></iframe></div>' +
+            '<div class="gb-work-lightbox__video"></div>' +
             '<button class="gb-work-lightbox__arrow gb-work-lightbox__arrow--next" type="button" aria-label="Dal\u0161\u00ed fotografie"></button>' +
           '</div>' +
           '<div class="gb-work-lightbox__caption"><a href="">V\u00cdCE INFO <span aria-hidden="true">\u2192</span></a></div>' +
@@ -973,7 +950,7 @@
     var galleryPrevious = lightbox.querySelector('.gb-work-lightbox__arrow--prev');
     var galleryNext = lightbox.querySelector('.gb-work-lightbox__arrow--next');
     var galleryImageButton = lightbox.querySelector('.gb-work-lightbox__image-button');
-    var galleryVideoFrame = lightbox.querySelector('.gb-work-lightbox__video iframe');
+    var galleryVideo = lightbox.querySelector('.gb-work-lightbox__video');
     var galleryItems = [];
     var galleryIndex = 0;
     var galleryTrigger = null;
@@ -1005,12 +982,12 @@
 
     var closeGallery = function () {
       if (lightbox.hidden) return;
+      galleryVideo.replaceChildren();
       lightbox.classList.remove('is-open');
       document.body.classList.remove('gb-gallery-open');
       galleryCloseTimer = window.setTimeout(function () {
         lightbox.hidden = true;
         galleryImage.removeAttribute('src');
-        galleryVideoFrame.removeAttribute('src'); // stop playback, not just hide it
         lightbox.classList.remove('is-video');
       }, 280);
       if (galleryTrigger) galleryTrigger.focus();
@@ -1024,9 +1001,13 @@
       galleryTitle.textContent = (card.querySelector('.pt-caption, .pt-title, .bl-title') || {}).textContent || '';
       galleryDate.textContent = card.dataset.galleryDate || '';
       galleryInfo.href = card.getAttribute('href');
-      var separator = embedUrl.indexOf('?') === -1 ? '?' : '&';
-      galleryVideoFrame.src = embedUrl + separator + 'autoplay=1&rel=0';
-      galleryVideoFrame.title = galleryTitle.textContent;
+      var cover = card.querySelector('.pt-card__media img, .pt-thumb img, .bl-thumb img');
+      var poster = cover ? (cover.currentSrc || cover.src) : '';
+      if (window.cmsExternalVideos && typeof window.cmsExternalVideos.mount === 'function') {
+        window.cmsExternalVideos.mount(galleryVideo, embedUrl, galleryTitle.textContent, poster, true);
+      } else {
+        galleryVideo.textContent = 'Ovládání externího videa se nepodařilo načíst. Obnovte stránku.';
+      }
       lightbox.hidden = false;
       document.body.classList.add('gb-gallery-open');
       window.requestAnimationFrame(function () {
@@ -1138,7 +1119,7 @@
       if (event.target === lightbox) closeGallery();
     });
     document.addEventListener('keydown', function (event) {
-      if (lightbox.hidden) return;
+      if (lightbox.hidden || document.querySelector('dialog.cms-video-dialog[open]')) return;
       if (event.key === 'Escape') closeGallery();
       if (event.key === 'ArrowLeft') showGalleryItem(galleryIndex - 1);
       if (event.key === 'ArrowRight') showGalleryItem(galleryIndex + 1);

@@ -8,6 +8,7 @@ use App\Repositories\MediaRepository;
 use App\Repositories\PortfolioRepository;
 use App\Repositories\SiteRepository;
 use App\Services\PortfolioPublishService;
+use App\Services\Render\PortfolioVisual;
 
 class PortfolioController extends Controller
 {
@@ -21,7 +22,8 @@ class PortfolioController extends Controller
         $entries = $site ? $repo->allBySite($site['id']) : [];
 
         foreach ($entries as &$e) {
-            $e['_first_media'] = $repo->getFirstMedia($e['id']);
+            $cover = $repo->getMedia((int)$e['id'], 1)[0] ?? null;
+            $e['_thumbnail'] = PortfolioVisual::forEntry($e, $cover)['thumb'];
         }
         unset($e);
 

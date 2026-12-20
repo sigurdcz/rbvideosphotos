@@ -17,6 +17,7 @@ use App\Services\CrawlerTrafficLog;
 use App\Services\HealthCheckService;
 use App\Services\MediaIngestionService;
 use App\Services\PortfolioPublishService;
+use App\Services\Render\PortfolioVisual;
 
 class ApiController
 {
@@ -785,6 +786,13 @@ class ApiController
     {
         $domain = rtrim($site['domain'] ?? '', '/');
         $media  = $repo->getMedia($e['id']);
+        $videos = $repo->getVideos((int)$e['id']);
+        if ($videos !== []) {
+            $visual = PortfolioVisual::forEntry($e, $media[0] ?? null);
+            foreach ($videos as $index => $video) {
+                $videos[$index]['thumbnail'] = $visual['thumb'] !== '' ? $domain . $visual['thumb'] : '';
+            }
+        }
 
         $photos = array_map(fn($m) => [
             'url'    => $domain . $this->publicMediaUrl((string)$m['storage_path']),
@@ -800,10 +808,10 @@ class ApiController
             'description'      => $e['description'] ?? '',
             'video_url'        => $e['video_url'],
             'video_embed_url'  => $e['video_url'] ? PortfolioRepository::embedUrl($e['video_url']) : null,
-            'video_thumbnail'  => $e['video_url'] ? PortfolioRepository::youtubeThumbnail($e['video_url']) : null,
+            'video_thumbnail'  => $videos[0]['thumbnail'] ?? null,
             // video_url/video_embed_url/video_thumbnail stay the FIRST video; `videos`
             // is the whole ordered list.
-            'videos'           => $repo->getVideos((int)$e['id']),
+            'videos'           => $videos,
             'photos'           => $photos,
             'hero_image_id' => $this->intOrNull($e['hero_image_id'] ?? null),
             'thumbnail_image_id' => $this->intOrNull($e['thumbnail_image_id'] ?? null),

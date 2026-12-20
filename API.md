@@ -221,12 +221,12 @@ Vraci:
   "description": "<p>Popis</p>",
   "video_url": "https://vimeo.com/123456789",
   "video_embed_url": "https://player.vimeo.com/video/123456789",
-  "video_thumbnail": "https://img.youtube.com/vi/xxx/hqdefault.jpg",
+  "video_thumbnail": "https://example.cz/media/2026/05/foto.webp",
   "videos": [
     {
       "url": "https://vimeo.com/123456789",
       "embed_url": "https://player.vimeo.com/video/123456789",
-      "thumbnail": "",
+      "thumbnail": "https://example.cz/media/2026/05/foto.webp",
       "sort_order": 1
     }
   ],

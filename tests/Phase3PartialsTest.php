@@ -59,13 +59,31 @@ function register_phase3_partials_tests(callable $test, callable $assert): void
         }
     });
 
-    $test('hero video facade autoplays immediately, exempt from marketing consent', function () use ($assert): void {
+    $test('external video previews have no active provider URLs in initial HTML', function () use ($assert): void {
+        $html = '<iframe title="A &amp; B" src="https://www.youtube.com/embed/ABCdef-1234" data-cms-video-poster="/media/still.webp"></iframe>'
+            . "<iframe src='//player.vimeo.com/video/123?h=private&amp;dnt=0' data-cms-video-poster='https://img.youtube.com/thumbnail.jpg'></iframe>"
+            . '<iframe src="https://www.google.com/maps/embed?pb=1"></iframe>'
+            . '<script>var markup = "<iframe src=\'https://www.youtube.com/embed/test\'></iframe>";</script>';
+        $transformed = \App\Services\Render\ExternalVideoPreview::replaceEmbeds($html);
+        $assert(substr_count($transformed, 'class="cms-video-preview"') === 2);
+        $assert(str_contains($transformed, 'data-cms-video="https://www.youtube-nocookie.com/embed/ABCdef-1234"'));
+        $assert(str_contains($transformed, 'data-cms-video="https://player.vimeo.com/video/123?h=private&amp;dnt=1"'));
+        $assert(str_contains($transformed, 'src="/media/still.webp"'));
+        $assert(str_contains($transformed, 'src="/assets/video-placeholder.svg"'));
+        $assert(!str_contains($transformed, 'img.youtube.com'));
+        $assert(str_contains($transformed, '<iframe src="https://www.google.com/maps/embed?pb=1"></iframe>'));
+        $assert(str_contains($transformed, '<script>var markup = "<iframe'));
+        $assert(\App\Services\Render\ExternalVideoPreview::replaceEmbeds($transformed) === $transformed);
+    });
+
+    $test('hero video facade requires permission before loading a third-party player', function () use ($assert): void {
         $runtime = (string)file_get_contents(dirname(__DIR__) . '/public/assets/frontend-runtime.js');
         $assert(str_contains($runtime, "querySelectorAll('[data-hero-video-facade]')"));
         $assert(str_contains($runtime, "document.createElement('iframe')"));
-        $assert(!str_contains($runtime, 'canLoadMarketing()'), 'Hero video autoplay is a deliberate exemption from marketing cookie consent and must not gate on it.');
-        $assert(!str_contains($runtime, 'cms-cookie-consent:marketing'), 'Hero video must not wait for a deferred consent event - it always plays on load.');
-        $assert(str_contains($runtime, 'facades.forEach(function(facade) {') && str_contains($runtime, 'play(facade);'), 'Every hero video facade must call play() unconditionally on init.');
+        $assert(str_contains($runtime, 'canLoadExternalVideos()'));
+        $assert(str_contains($runtime, 'cms-cookie-consent:updated'));
+        $assert(str_contains($runtime, 'if (!canLoadExternalVideos()) stop(facade)'));
+        $assert(str_contains($runtime, 'askVideoConsent(url'));
         $css = (string)file_get_contents(dirname(__DIR__) . '/public/assets/frontend-runtime.css');
         $assert(str_contains($css, '.hero-content{position:relative;z-index:3;pointer-events:none}'));
         $assert(str_contains($css, '.hp-hero>.container a') && str_contains($css, '.hero-content button{pointer-events:auto}'));

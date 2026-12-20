@@ -240,6 +240,7 @@ final class MarkupNormalizer
 
     public static function injectSharedFrontendAssets(string $html): string
 {
+    $html = ExternalVideoPreview::replaceEmbeds($html);
     $html = self::injectLightOnlyColorScheme($html);
     $runtimeCssPath = dirname(__DIR__, 3) . '/public/assets/frontend-runtime.css';
     $runtimeCss = file_get_contents($runtimeCssPath);

@@ -1,84 +1,114 @@
 (function(){
   var storageKey = 'cookie_consent_preferences';
+  var failedSaveKey = 'cookie_consent_save_failed';
   var settingsMeta = document.querySelector('meta[name="cms-cookie-consent-settings"]');
   var settings = {};
   if (settingsMeta && settingsMeta.content) {
     try {
-      settings = JSON.parse(settingsMeta.content);
+      settings = JSON.parse(settingsMeta.content) || {};
     } catch (e) {
-      settings = {};
+      console.error('[cookie-consent] Neplatné nastavení webu.', e);
     }
   } else if (window.cmsCookieConsentSettings) {
     settings = window.cmsCookieConsentSettings;
   }
-  var consentEnabled = settings.cookieConsentEnabled !== false;
-  var analyticsCategoryEnabled = settings.analyticsCategoryEnabled !== false;
-  var marketingCategoryEnabled = settings.marketingCategoryEnabled !== false;
+  var configured = typeof settings.cookieConsentEnabled === 'boolean';
+  var consentEnabled = settings.cookieConsentEnabled === true;
+  var analyticsCategoryEnabled = consentEnabled && settings.analyticsCategoryEnabled !== false;
+  var marketingCategoryEnabled = consentEnabled && settings.marketingCategoryEnabled !== false;
   var enableGtmTrackingLogs = settings.enableGtmTrackingLogs === true;
   var trackingLoaderMode = settings.trackingLoaderMode || 'none';
   var version = '1.0';
+  var storageFailed = false;
+  try {
+    // Keep a failed withdrawal visible even if stopping a tag requires a reload.
+    storageFailed = !!(window.sessionStorage && window.sessionStorage.getItem(failedSaveKey));
+  } catch (e) {
+    storageFailed = true;
+    console.error('[cookie-consent] Nedostupné úložiště relace.', e);
+  }
 
-  function defaultPreferences(){
+  function normalizePreferences(data, timestamp){
+    data = data || {};
     return {
       necessary:true,
-      analytics:false,
-      marketing:false,
-      timestamp:new Date().toISOString(),
+      analytics:analyticsCategoryEnabled && data.analytics === true,
+      marketing:marketingCategoryEnabled && data.marketing === true,
+      // Older 1.0 records retain their original scope, never an implicit video grant.
+      externalVideos:configured && data.externalVideos === true,
+      timestamp:timestamp || new Date().toISOString(),
       version:version
     };
   }
 
+  function defaultPreferences(){
+    return normalizePreferences(null);
+  }
+
   function getPreferences(){
-    if (!consentEnabled) {
-      return {necessary:true,analytics:true,marketing:true,timestamp:new Date().toISOString(),version:version};
-    }
+    if (!configured || storageFailed) return null;
     try {
-      var raw = window.localStorage ? localStorage.getItem(storageKey) : '';
+      var raw = window.localStorage.getItem(storageKey);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || parsed.version !== version) return null;
-      return {
-        necessary:true,
-        analytics: analyticsCategoryEnabled && parsed.analytics === true,
-        marketing: marketingCategoryEnabled && parsed.marketing === true,
-        timestamp: parsed.timestamp || new Date().toISOString(),
-        version: version
-      };
+      return normalizePreferences(parsed, parsed.timestamp);
     } catch(e) {
+      storageFailed = true;
+      console.error('[cookie-consent] Nelze přečíst uložené volby.', e);
       return null;
     }
   }
 
-  function savePreferences(preferences){
-    var normalized = {
-      necessary:true,
-      analytics: analyticsCategoryEnabled && preferences && preferences.analytics === true,
-      marketing: marketingCategoryEnabled && preferences && preferences.marketing === true,
-      timestamp:new Date().toISOString(),
-      version:version
-    };
-    try {
-      if (window.localStorage) localStorage.setItem(storageKey, JSON.stringify(normalized));
-    } catch(e) {}
-    window.cmsCookieConsentPreferences = normalized;
+  function notify(preferences){
+    window.cmsCookieConsentPreferences = preferences;
+    var normalized = preferences || defaultPreferences();
     document.dispatchEvent(new CustomEvent('cms-cookie-consent:updated', {detail:normalized}));
     if (normalized.analytics) document.dispatchEvent(new CustomEvent('cms-cookie-consent:analytics'));
     if (normalized.marketing) document.dispatchEvent(new CustomEvent('cms-cookie-consent:marketing'));
+  }
+
+  function savePreferences(preferences){
+    if (!configured) return null;
+    var normalized = normalizePreferences(preferences);
+    try {
+      var serialized = JSON.stringify(normalized);
+      window.localStorage.setItem(storageKey, serialized);
+      if (window.localStorage.getItem(storageKey) !== serialized) {
+        throw new Error('Uložená volba neodpovídá zadané volbě.');
+      }
+      if (storageFailed && window.sessionStorage) window.sessionStorage.removeItem(failedSaveKey);
+      storageFailed = false;
+    } catch (e) {
+      storageFailed = true;
+      console.error('[cookie-consent] Nelze uložit volby. Nepovinné služby vypínáme.', e);
+      // A quota error can leave the old positive consent in place.
+      try { window.localStorage.removeItem(storageKey); }
+      catch (removeError) { console.error('[cookie-consent] Nelze odebrat starou volbu.', removeError); }
+      try { window.sessionStorage.setItem(failedSaveKey, '1'); }
+      catch (sessionError) { console.error('[cookie-consent] Nelze uložit informaci o chybě.', sessionError); }
+      notify(null);
+      return null;
+    }
+    notify(normalized);
     return normalized;
   }
 
   function canLoadAnalytics(){
-    if (!consentEnabled) return true;
     if (!analyticsCategoryEnabled) return false;
     var preferences = getPreferences();
     return !!(preferences && preferences.analytics === true);
   }
 
   function canLoadMarketing(){
-    if (!consentEnabled) return true;
     if (!marketingCategoryEnabled) return false;
     var preferences = getPreferences();
     return !!(preferences && preferences.marketing === true);
+  }
+
+  function canLoadExternalVideos(){
+    var preferences = getPreferences();
+    return !!(preferences && preferences.externalVideos);
   }
 
   function appendHtml(html, targetName, key){
@@ -136,6 +166,7 @@
     var activate = function(){
       window.removeEventListener('pointerdown', activate);
       window.removeEventListener('keydown', activate);
+      window.__clarityScheduled = false;
       loadClarity();
     };
     window.addEventListener('pointerdown', activate, {once:true, passive:true});
@@ -219,11 +250,17 @@
     if (!preferences) return;
     var id = (settings.googleAnalyticsId || '').trim();
     if (!preferences.analytics && id) window['ga-disable-' + id] = true;
+    if (!preferences.analytics && window.__clarityLoaded && typeof window.clarity === 'function') {
+      // Denying storage alone leaves Clarity running without cookies. Unload it too.
+      try { window.clarity('consentv2', {analytics_Storage:'denied', ad_Storage:'denied'}); }
+      catch (e) { console.error('[cookie-consent] Clarity nepřijala odvolání souhlasu.', e); }
+    }
     if (
-      (!preferences.analytics && (window.__analyticsLoaded || window.__analyticsHeadScriptsLoaded || window.__analyticsBodyScriptsLoaded)) ||
+      (!preferences.analytics && (window.__clarityLoaded || window.__analyticsLoaded || window.__analyticsHeadScriptsLoaded || window.__analyticsBodyScriptsLoaded)) ||
       (!preferences.marketing && (window.__metaPixelLoaded || window.__gtmLoaded || window.__marketingHeadScriptsLoaded || window.__marketingBodyScriptsLoaded))
     ) {
       window.location.reload();
+      return true;
     }
   }
 
@@ -240,11 +277,16 @@
 
   window.cmsCookieConsent = {
     enabled: consentEnabled,
+    configured: configured,
+    analyticsCategoryEnabled: analyticsCategoryEnabled,
+    marketingCategoryEnabled: marketingCategoryEnabled,
+    hasStorageError: function(){ return storageFailed; },
     getPreferences: getPreferences,
     savePreferences: savePreferences,
     defaultPreferences: defaultPreferences,
     canLoadAnalytics: canLoadAnalytics,
     canLoadMarketing: canLoadMarketing,
+    canLoadExternalVideos: canLoadExternalVideos,
     loadAnalyticsScripts: loadAnalyticsScripts,
     loadMarketingScripts: loadMarketingScripts,
     logTrackingEvent: logTrackingEvent
@@ -252,9 +294,16 @@
   window.cmsCookieConsentPreferences = getPreferences();
 
   document.addEventListener('cms-cookie-consent:updated', function(event){
-    reloadIfTrackingWasDisabled(event.detail);
+    if (reloadIfTrackingWasDisabled(event.detail)) return;
     loadAnalyticsScripts(true);
     loadMarketingScripts(true);
+  });
+
+  window.addEventListener('storage', function(event){
+    if (event.key === storageKey || event.key === null) notify(getPreferences());
+  });
+  window.addEventListener('pageshow', function(event){
+    if (event.persisted) notify(getPreferences());
   });
 
   loadAnalyticsScripts();

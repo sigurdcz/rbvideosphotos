@@ -48,8 +48,10 @@ function register_light_only_color_scheme_tests(callable $test, callable $assert
 
     $test('portfolio detail and 404 publish pages get the meta too', function () use ($assert, $root): void {
         foreach (['/app/Services/PortfolioPublishService.php', '/app/Services/PublishService.php'] as $file) {
+            $source = (string)file_get_contents($root . $file);
             $assert(
-                str_contains((string) file_get_contents($root . $file), 'MarkupNormalizer::injectLightOnlyColorScheme('),
+                str_contains($source, 'MarkupNormalizer::injectLightOnlyColorScheme(')
+                    || str_contains($source, 'MarkupNormalizer::injectSharedFrontendAssets('),
                 "{$file} writes its own <head> and must inject the light-only meta."
             );
         }

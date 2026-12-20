@@ -1,72 +1,16 @@
 (function(){
-  var settings=window.cmsCookieConsentSettings||{};
-  var enabled=settings.cookieConsentEnabled!==false;
-  var analyticsCategoryEnabled=settings.analyticsCategoryEnabled!==false;
-  var marketingCategoryEnabled=settings.marketingCategoryEnabled!==false;
-  var debugEnabled=false;
-
-  function debugLog(step,payload){
-    if(!debugEnabled||!window.console) return;
-    try{
-      console.groupCollapsed('[cookie-consent] ' + step);
-      if(payload!==undefined) console.log(payload);
-      console.groupEnd();
-    }catch(e){}
-  }
-
-  function inspectElement(el,label){
-    if(!el) return {label:label||'unknown',missing:true};
-    var style=window.getComputedStyle?window.getComputedStyle(el):null;
-    var rect=typeof el.getBoundingClientRect==='function'?el.getBoundingClientRect():null;
-    return {
-      label:label||el.className||el.tagName,
-      hidden:!!el.hidden,
-      className:el.className,
-      dataset:Object.assign({}, el.dataset || {}),
-      clientWidth:el.clientWidth,
-      clientHeight:el.clientHeight,
-      offsetWidth:el.offsetWidth,
-      offsetHeight:el.offsetHeight,
-      rect:rect?{top:rect.top,left:rect.left,width:rect.width,height:rect.height,bottom:rect.bottom,right:rect.right}:null,
-      computed:style?{display:style.display,visibility:style.visibility,opacity:style.opacity,zIndex:style.zIndex,position:style.position,transform:style.transform,pointerEvents:style.pointerEvents}:null
-    };
-  }
-
-  function createFallbackManager(){
-    var key='cookie_consent_preferences';
-    var version='1.0';
-    function getPreferences(){
-      try{
-        var raw=window.localStorage?window.localStorage.getItem(key):'';
-        if(!raw)return null;
-        var parsed=JSON.parse(raw);
-        if(!parsed||parsed.version!==version)return null;
-        return {necessary:true,analytics:analyticsCategoryEnabled&&parsed.analytics===true,marketing:marketingCategoryEnabled&&parsed.marketing===true,timestamp:parsed.timestamp||new Date().toISOString(),version:version};
-      }catch(e){return null;}
-    }
-    function savePreferences(data){
-      var normalized={necessary:true,analytics:analyticsCategoryEnabled&&data&&data.analytics===true,marketing:marketingCategoryEnabled&&data&&data.marketing===true,timestamp:new Date().toISOString(),version:version};
-      try{
-        if(window.localStorage)window.localStorage.setItem(key,JSON.stringify(normalized));
-      }catch(e){}
-      document.dispatchEvent(new CustomEvent('cms-cookie-consent:updated',{detail:normalized}));
-      return normalized;
-    }
-    return {getPreferences:getPreferences,savePreferences:savePreferences};
-  }
-
   function initConsent(){
-    var manager=window.cmsCookieConsent||createFallbackManager();
-    window.cmsCookieConsent=manager;
-
+    var manager=window.cmsCookieConsent;
     var host=document.querySelector('[data-cookie-consent-host]');
     var box=document.querySelector('[data-cookie-consent-modal]');
     var backdrop=document.querySelector('[data-cookie-consent-backdrop]');
-    debugLog('init:start',{enabled:enabled,analyticsCategoryEnabled:analyticsCategoryEnabled,marketingCategoryEnabled:marketingCategoryEnabled,hasManager:!!manager,hasHost:!!host,hasBox:!!box,hasBackdrop:!!backdrop,readyState:document.readyState});
-    if(!host||!box||!backdrop||!enabled){
-      if(host)host.hidden=true;
-      if(box)box.hidden=true;
-      if(backdrop)backdrop.hidden=true;
+    if(!host||!box||!backdrop)return;
+    var error=box.querySelector('[data-cookie-error]');
+    if(!manager||!manager.configured){
+      host.hidden=box.hidden=false;
+      box.querySelector('.cookie-consent__actions').hidden=true;
+      error.textContent='Nastavení cookies se nepodařilo načíst. Nepovinné služby jsou vypnuté. Zkuste obnovit stránku.';
+      error.hidden=false;
       return;
     }
 
@@ -78,26 +22,37 @@
     var rejectAll=box.querySelector('[data-cookie-reject-all]');
     var settingsBtn=box.querySelector('[data-cookie-settings]');
     var saveBtn=box.querySelector('[data-cookie-save]');
+    var purposes=[];
+    if(manager.analyticsCategoryEnabled) purposes.push('měření návštěvnosti');
+    if(manager.marketingCategoryEnabled) purposes.push('reklamu');
+    purposes.push('načítání videí z YouTube a Vimeo');
+    var lastPurpose=purposes.pop();
+    box.querySelector('.cookie-consent__text').textContent='Vyberte, zda povolíte '+
+      (purposes.length ? purposes.join(', ')+' a ' : '')+lastPurpose+'. Volbu můžete změnit v patičce.';
 
-    function pref(){return manager&&manager.getPreferences?manager.getPreferences():null;}
-    function save(data){if(manager&&manager.savePreferences)manager.savePreferences(data);}
+    function pref(){return manager.getPreferences();}
+    function save(data){
+      if(manager.savePreferences(data)) hide();
+      else show('settings');
+    }
     function syncSettingsButton(){
       if(!settingsBtn) return;
       var expanded=box.dataset.mode==='settings';
-      settingsBtn.textContent=expanded?'Skrýt nastavení':'Nastaveni';
+      settingsBtn.textContent=expanded?'Zavřít nastavení':'Nastavení';
       settingsBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     }
     function sync(){
-      var p=pref()||{analytics:false,marketing:false};
+      var p=pref()||manager.defaultPreferences();
       box.querySelectorAll('[data-cookie-category]').forEach(function(input){
         input.checked=p[input.dataset.cookieCategory]===true;
       });
+      error.hidden=!manager.hasStorageError();
     }
     function syncCategoryVisibility(){
       var analyticsRow=box.querySelector('[data-cookie-option="analytics"]');
       var marketingRow=box.querySelector('[data-cookie-option="marketing"]');
-      if(analyticsRow) analyticsRow.hidden=!analyticsCategoryEnabled;
-      if(marketingRow) marketingRow.hidden=!marketingCategoryEnabled;
+      if(analyticsRow) analyticsRow.hidden=!manager.analyticsCategoryEnabled;
+      if(marketingRow) marketingRow.hidden=!manager.marketingCategoryEnabled;
     }
     function show(mode){
       sync();
@@ -133,7 +88,7 @@
     }
     function openSettings(){ show('settings'); }
     function closeSettings(){
-      if(pref()) hide();
+      if(!manager.enabled||pref()) hide();
       else show('summary');
     }
     function toggleSettings(){
@@ -179,15 +134,13 @@
     if(acceptAll&&acceptAll.dataset.cookieBound!=='1'){
       acceptAll.dataset.cookieBound='1';
       acceptAll.addEventListener('click',function(){
-        save({necessary:true,analytics:true,marketing:true});
-        hide();
+        save({analytics:true,marketing:true,externalVideos:true});
       });
     }
     if(rejectAll&&rejectAll.dataset.cookieBound!=='1'){
       rejectAll.dataset.cookieBound='1';
       rejectAll.addEventListener('click',function(){
-        save({necessary:true,analytics:false,marketing:false});
-        hide();
+        save(manager.defaultPreferences());
       });
     }
     if(settingsBtn&&settingsBtn.dataset.cookieBound!=='1'){
@@ -197,12 +150,11 @@
     if(saveBtn&&saveBtn.dataset.cookieBound!=='1'){
       saveBtn.dataset.cookieBound='1';
       saveBtn.addEventListener('click',function(){
-        var data={necessary:true,analytics:false,marketing:false};
+        var data=manager.defaultPreferences();
         box.querySelectorAll('[data-cookie-category]').forEach(function(input){
           data[input.dataset.cookieCategory]=input.checked===true;
         });
         save(data);
-        hide();
       });
     }
 
@@ -215,7 +167,14 @@
       });
     }
 
-    if(!pref()){
+    document.addEventListener('cms-cookie-consent:updated',function(){
+      if(manager.hasStorageError()) show('settings');
+      else if(box.dataset.mode==='settings'&&!box.hidden) sync();
+      else if(manager.enabled&&!pref()) show('summary');
+      else hide();
+    });
+
+    if(manager.hasStorageError()||(manager.enabled&&!pref())){
       show('summary');
     } else {
       hide();

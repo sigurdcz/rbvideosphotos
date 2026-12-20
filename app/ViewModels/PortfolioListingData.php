@@ -7,6 +7,7 @@ namespace App\ViewModels;
 use App\Repositories\PortfolioRepository;
 use App\Services\Render\MediaUrlResolver;
 use App\Services\Render\PortfolioCaptionFormatter;
+use App\Services\Render\PortfolioVisual;
 use App\Services\Render\ArticleVisual;
 
 /**
@@ -17,10 +18,7 @@ use App\Services\Render\ArticleVisual;
  * public/index.php::tryServePortfolioPage() (the /nase-prace listing branch).
  * Returns scalars/arrays only - no HTML, no escaping (the view escapes).
  *
- * The cover thumbnail is a YouTube thumbnail when the entry has a video, else
- * the first gallery photo resolved through MediaUrlResolver::publicMediaUrl()
- * (the same function the live heredoc used). The excerpt is derived + truncated
- * here (data prep), byte for byte the same as the old inline logic.
+ * The thumbnail, including for video entries, comes from the local portfolio.
  */
 final class PortfolioListingData
 {
@@ -40,15 +38,7 @@ final class PortfolioListingData
             }
             $photos = $repo->getMedia((int)$entry['id']);
             $hasVideo = !empty($entry['video_url']);
-            $thumb = $hasVideo ? PortfolioRepository::youtubeThumbnail((string)$entry['video_url']) : '';
-            if ($thumb === '' && !empty($photos)) {
-                $thumbFile = $photos[0]['storage_path'] ?? $photos[0]['medium_path'] ?? $photos[0]['thumb_path'] ?? '';
-                $thumb = MediaUrlResolver::publicMediaUrl((string)$thumbFile);
-            }
-            $thumbnailUrl = ArticleVisual::url(ArticleVisual::media($entry, 'thumbnail'));
-            if ($thumbnailUrl !== '') {
-                $thumb = $thumbnailUrl;
-            }
+            $visual = PortfolioVisual::forEntry($entry, $photos[0] ?? null);
 
             // Short excerpt from the work's copy (shown under the title in the grid).
             $caption = PortfolioCaptionFormatter::fromHtml((string)($entry['description'] ?? ''), 220);
@@ -68,7 +58,7 @@ final class PortfolioListingData
                 'title' => (string)($entry['title'] ?? ''),
                 // The hand-typed order; interleaveByContentType() groups by it.
                 'sort_order' => (int)($entry['sort_order'] ?? 0),
-                'thumb' => $thumb,
+                'thumb' => $visual['listingThumb'],
                 'thumbnail_focus_x' => ArticleVisual::focusX($entry, 'thumbnail'),
                 'thumbnail_focus_y' => ArticleVisual::focusY($entry, 'thumbnail'),
                 'has_video' => $hasVideo,

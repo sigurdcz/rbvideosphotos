@@ -7,6 +7,7 @@ use App\Repositories\PageRepository;
 use App\Repositories\PortfolioRepository;
 use App\Repositories\UserRepository;
 use App\Services\Render\ArticleVisual;
+use App\Services\Render\PortfolioVisual;
 
 class PortfolioPublishService
 {
@@ -24,11 +25,13 @@ class PortfolioPublishService
         // never disagree with itself if the video_url mirror ever drifts.
         $videos     = empty($entry['is_intro_article']) ? $repo->getVideos((int)$entry['id']) : [];
         $embedUrl   = $videos[0]['embed_url'] ?? null;
+        $entry['video_url'] = $videos[0]['url'] ?? '';
+        $visual = PortfolioVisual::forEntry($entry, $mediaItems[0] ?? null);
 
         $h  = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES);
         $sn = $h($site['name'] ?? 'RB Videos & Photos');
         $title = $h($entry['title']);
-        $heroUrl = ArticleVisual::url(ArticleVisual::media($entry, 'hero', $mediaItems[0] ?? null), true);
+        $heroUrl = $visual['fullHero'];
         $heroFocusX = ArticleVisual::focusX($entry, 'hero');
         $heroFocusY = ArticleVisual::focusY($entry, 'hero');
         $heroHtml = $heroUrl !== ''
@@ -46,13 +49,12 @@ class PortfolioPublishService
         $videoHtml = '';
         if ($embedUrl) {
             $eu = $h($embedUrl);
-            $videoHtml = "<div class=\"pf-video-wrap\"><iframe src=\"{$eu}\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\" title=\"{$title}\"></iframe></div>";
-            // Further videos of the entry follow the first one; an entry with a single
-            // video keeps exporting the very same markup it did before.
+            $poster = $h($visual['poster']);
+            $videoHtml = "<div class=\"pf-video-wrap\"><iframe data-cms-video-poster=\"{$poster}\" src=\"{$eu}\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\" title=\"{$title}\"></iframe></div>";
             foreach (array_slice($videos, 1) as $i => $video) {
                 $eu = $h($video['embed_url']);
                 $videoTitle = $title . ' &ndash; video ' . ($i + 2);
-                $videoHtml .= "<div class=\"pf-video-wrap pf-video-wrap--extra\"><iframe src=\"{$eu}\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\" title=\"{$videoTitle}\"></iframe></div>";
+                $videoHtml .= "<div class=\"pf-video-wrap pf-video-wrap--extra\"><iframe data-cms-video-poster=\"{$poster}\" src=\"{$eu}\" frameborder=\"0\" allow=\"autoplay; fullscreen; picture-in-picture\" allowfullscreen loading=\"lazy\" title=\"{$videoTitle}\"></iframe></div>";
             }
         }
 
@@ -61,7 +63,7 @@ class PortfolioPublishService
         $pageUrl = rtrim((string)($site['domain'] ?? ''), '/') . '/' . ltrim((string)$entry['slug'], '/');
         $ogImageUrl = !empty($site['default_og_image_id'])
             ? $this->resolveSiteSocialImage((int)$site['default_og_image_id'], $site)
-            : $this->absoluteMediaUrl((string)($mediaItems[0]['storage_path'] ?? ''), $site);
+            : $this->absoluteMediaUrl($heroUrl, $site);
         $twitterImageUrl = $this->resolveSiteSocialImage(
             (int)($site['default_twitter_image_id'] ?? $site['default_og_image_id'] ?? 0),
             $site
@@ -71,12 +73,8 @@ class PortfolioPublishService
         }
         $metaTitle = trim((string)($entry['meta_title'] ?? '')) ?: (string)$entry['title'];
         $metaTitleEsc = $h($metaTitle);
-        $schemaEntry = $entry;
-        $schemaEntry['video_url'] = $videos[0]['url'] ?? '';
-        $schemaImage = isset($mediaItems[0])
-            ? $this->publicMediaUrl((string)($mediaItems[0]['medium_path'] ?? $mediaItems[0]['storage_path'] ?? ''))
-            : '';
-        $videoSchema = PortfolioVideoSchema::build($site, $schemaEntry, $pageUrl, $schemaImage);
+        $schemaImage = $visual['hero'];
+        $videoSchema = PortfolioVideoSchema::build($site, $entry, $pageUrl, $schemaImage);
         $videoSchemaHtml = $videoSchema === [] ? '' : '<script type="application/ld+json">'
             . json_encode($videoSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR)
             . '</script>';
@@ -175,7 +173,9 @@ HTML;
 
         $dir = dirname(__DIR__, 2) . '/storage/published/nase-prace/' . $entry['slug'];
         if (!is_dir($dir)) mkdir($dir, 0755, true);
-        file_put_contents($dir . '/index.html', \App\Services\Render\MarkupNormalizer::injectLightOnlyColorScheme($this->sanitizeHtml($html)));
+        $consent = \App\View\ViewFactory::forTheme(null)->render('partials/cookie-consent');
+        $html = str_replace('</body>', $consent . '</body>', $this->sanitizeHtml($html));
+        file_put_contents($dir . '/index.html', \App\Services\Render\MarkupNormalizer::injectSharedFrontendAssets($html));
     }
 
     /**

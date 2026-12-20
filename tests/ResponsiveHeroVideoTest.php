@@ -110,7 +110,8 @@ function register_responsive_hero_video_tests(callable $test, callable $assert):
         $assert(str_contains($runtime, 'function pickEmbedUrl(facade)'), 'The runtime must choose the variant.');
         $assert(str_contains($runtime, 'data-embed-url-mobile'), 'The runtime must read the mobile variant.');
         $assert(str_contains($runtime, 'data-embed-url-tablet'), 'The runtime must read the tablet variant.');
-        $assert(str_contains($runtime, 'var embedUrl = pickEmbedUrl(facade);'), 'play() must use the picked URL, not the raw attribute.');
+        $assert(str_contains($runtime, 'var raw = pickEmbedUrl(facade);')
+            && str_contains($runtime, 'videoUrl(raw, true)'), 'play() must validate the URL of the picked variant.');
 
         // The numbers live in CSS as media queries and in JS as plain numbers; nothing can
         // share them without a build step, so this keeps the two copies equal.

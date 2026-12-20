@@ -402,6 +402,157 @@
     sync();
   }
 
+  function canLoadExternalVideos() {
+    var consent = window.cmsCookieConsent;
+    return !!(consent && consent.canLoadExternalVideos && consent.canLoadExternalVideos());
+  }
+
+  function videoUrl(value, autoplay) {
+    var url;
+    try { url = new URL(value, window.location.href); } catch (_) { return ''; }
+    if (url.protocol !== 'https:' || url.username || url.password) return '';
+    if (/^(www\.)?youtube(-nocookie)?\.com$/.test(url.hostname) && /^\/embed\/[\w-]+\/?$/.test(url.pathname)) {
+      url.host = 'www.youtube-nocookie.com';
+      url.searchParams.set('rel', '0');
+    } else if (url.hostname === 'player.vimeo.com' && /^\/video\/\d+\/?$/.test(url.pathname)) {
+      url.host = 'player.vimeo.com';
+      url.searchParams.set('dnt', '1');
+    } else {
+      return '';
+    }
+    if (autoplay) url.searchParams.set('autoplay', '1');
+    url.port = '';
+    return url.href;
+  }
+
+  function localVideoPoster(value) {
+    try {
+      if (value) {
+        var url = new URL(value, window.location.href);
+        if (url.origin === window.location.origin) return url.href;
+      }
+    } catch (_) {}
+    return '/assets/video-placeholder.svg';
+  }
+
+  function askVideoConsent(url, allow) {
+    if (document.querySelector('.cms-video-dialog[open]')) return;
+    var vimeo = url.indexOf('https://player.vimeo.com/') === 0;
+    var provider = vimeo ? 'Vimeo' : 'YouTube';
+    var dialog = document.createElement('dialog');
+    dialog.className = 'cms-video-dialog';
+    dialog.setAttribute('aria-labelledby', 'cms-video-dialog-title');
+    var heading = document.createElement('h2');
+    heading.id = 'cms-video-dialog-title';
+    heading.textContent = 'Přehrát video z ' + provider + '?';
+    var note = document.createElement('p');
+    note.textContent = 'Povolením přehrávače předáte službě ' + provider + ' svou IP adresu a údaje o zařízení. Služba může používat cookies a obdobné technologie. Toto povolení platí pouze pro vybrané video.';
+    var privacy = document.createElement('a');
+    privacy.href = vimeo ? 'https://vimeo.com/privacy' : 'https://policies.google.com/privacy?hl=cs';
+    privacy.target = '_blank';
+    privacy.rel = 'noopener noreferrer';
+    privacy.textContent = 'Zásady ochrany soukromí – ' + provider;
+    var actions = document.createElement('div');
+    actions.className = 'cms-video-dialog__actions';
+    var decline = document.createElement('button');
+    decline.type = 'button';
+    decline.textContent = 'Nepovolovat';
+    decline.addEventListener('click', function () { dialog.close(); });
+    var accept = document.createElement('button');
+    accept.type = 'button';
+    accept.setAttribute('data-cms-video-once', '');
+    accept.textContent = 'Povolit toto video';
+    accept.addEventListener('click', function () {
+      dialog.close();
+      allow();
+    });
+    actions.append(decline, accept);
+    dialog.append(heading, note, privacy, actions);
+    document.body.appendChild(dialog);
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    dialog.addEventListener('keydown', function (event) { event.stopPropagation(); });
+    dialog.showModal();
+    decline.focus();
+  }
+
+  function videoFrame(url, title, loading) {
+    var frame = document.createElement('iframe');
+    frame.src = url;
+    frame.title = title || 'Video';
+    frame.loading = loading || 'lazy';
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    return frame;
+  }
+
+  function initExternalVideoPreviews() {
+    var previews = new WeakMap();
+
+    function register(preview, autoplay) {
+      var url = videoUrl(preview.dataset.cmsVideo, false);
+      var button = preview.querySelector('.cms-video-preview__play');
+      if (!url || !button) {
+        preview.textContent = 'Video nelze načíst. Neplatná adresa přehrávače.';
+        return;
+      }
+      var poster = preview.querySelector('.cms-video-preview__poster');
+      var state = {
+        stop: function () {
+          var frame = preview.querySelector('iframe');
+          if (frame) frame.remove();
+          button.hidden = false;
+          if (poster) poster.hidden = false;
+        },
+        start: function (once, playNow) {
+          if (!preview.isConnected || (!once && !canLoadExternalVideos()) || preview.querySelector('iframe')) return;
+          var frame = videoFrame(videoUrl(url, playNow), preview.dataset.cmsVideoTitle, playNow ? 'eager' : 'lazy');
+          button.hidden = true;
+          if (poster) poster.hidden = true;
+          preview.appendChild(frame);
+        }
+      };
+      previews.set(preview, state);
+      button.addEventListener('click', function () {
+        if (canLoadExternalVideos()) state.start(false, true);
+        else askVideoConsent(url, function () { state.start(true, true); });
+      });
+      if (canLoadExternalVideos()) state.start(false, autoplay);
+    }
+
+    window.cmsExternalVideos = {
+      mount: function (container, url, title, poster, autoplay) {
+        var preview = document.createElement('div');
+        preview.className = 'cms-video-preview';
+        preview.dataset.cmsVideo = url;
+        preview.dataset.cmsVideoTitle = title || 'Video';
+        preview.dataset.cmsVideoPoster = localVideoPoster(poster);
+        var image = document.createElement('img');
+        image.className = 'cms-video-preview__poster';
+        image.src = preview.dataset.cmsVideoPoster;
+        image.alt = '';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cms-video-preview__play';
+        button.textContent = '▶ Přehrát video';
+        button.setAttribute('aria-label', 'Přehrát video: ' + preview.dataset.cmsVideoTitle);
+        preview.append(image, button);
+        container.replaceChildren(preview);
+        register(preview, !!autoplay);
+      }
+    };
+    document.querySelectorAll('.cms-video-preview[data-cms-video]').forEach(function (preview) { register(preview, false); });
+    document.addEventListener('cms-cookie-consent:updated', function () {
+      var dialog = document.querySelector('.cms-video-dialog[open]');
+      if (dialog) dialog.close();
+      document.querySelectorAll('.cms-video-preview[data-cms-video]').forEach(function (preview) {
+        var state = previews.get(preview);
+        if (!state) return;
+        if (canLoadExternalVideos()) state.start(false, false);
+        else state.stop();
+      });
+    });
+  }
+
   // Fit the real Vimeo aspect ratio to hero height; horizontal gaps/cropping are allowed.
   function initHeroVideoCover(facade, iframe) {
     if (!facade.closest('.hp-hero') || iframe.src.indexOf('https://player.vimeo.com/') !== 0) return;
@@ -491,39 +642,36 @@
       return desktop;
     }
 
-    // Hero video autoplay is intentionally exempt from marketing cookie
-    // consent - the client wants the background video playing immediately
-    // and permanently for every visitor, gated or not.
+    var onceUrls = new WeakMap();
+
+    function stop(facade) {
+      var iframe = facade.querySelector('iframe');
+      if (coverCleanup.has(facade)) {
+        coverCleanup.get(facade)();
+        coverCleanup.delete(facade);
+      }
+      if (iframe) iframe.remove();
+      facade.classList.remove('is-playing');
+      facade.removeAttribute('aria-hidden');
+      delete facade.dataset.videoLoaded;
+      delete facade.dataset.videoCoverRatio;
+      delete facade.dataset.videoCoverError;
+      var button = facade.querySelector('.theme-hero-video__play');
+      if (button) button.hidden = pickEmbedUrl(facade) === '';
+    }
+
     function play(facade) {
-      var embedUrl = pickEmbedUrl(facade);
+      var raw = pickEmbedUrl(facade);
+      var embedUrl = raw ? videoUrl(raw, true) : '';
       var previous = facade.querySelector('iframe');
-      if (embedUrl === '') {
-        // No video at this width: drop a player left over from another width.
-        if (previous) {
-          if (coverCleanup.has(facade)) coverCleanup.get(facade)();
-          previous.remove();
-          facade.classList.remove('is-playing');
-        }
-        var idle = facade.querySelector('.theme-hero-video__play');
-        if (idle) idle.hidden = true;
-        status(facade, '');
+      if (!embedUrl || (!canLoadExternalVideos() && onceUrls.get(facade) !== embedUrl)) {
+        stop(facade);
+        status(facade, raw && !embedUrl ? 'Video nelze načíst: neplatná adresa přehrávače.' : '');
         return;
       }
       if (previous && previous.getAttribute('src') === embedUrl) return;
-      if (!/^https:\/\/(?:www\.youtube(?:-nocookie)?\.com\/embed\/|player\.vimeo\.com\/video\/)/i.test(embedUrl)) {
-        status(facade, 'Video nelze načíst: neplatná adresa přehrávače.');
-        return;
-      }
-
-      if (coverCleanup.has(facade)) coverCleanup.get(facade)();
-      if (previous) previous.remove();
-      delete facade.dataset.videoCoverRatio;
-      delete facade.dataset.videoCoverError;
-      var iframe = document.createElement('iframe');
-      iframe.src = embedUrl;
-      iframe.title = 'Úvodní video';
-      iframe.allow = 'autoplay; fullscreen; picture-in-picture';
-      iframe.loading = 'eager';
+      stop(facade);
+      var iframe = videoFrame(embedUrl, 'Úvodní video', 'eager');
       iframe.tabIndex = -1;
       facade.appendChild(iframe);
       coverCleanup.set(facade, initHeroVideoCover(facade, iframe) || function () {});
@@ -531,7 +679,7 @@
       facade.classList.add('is-playing');
       facade.setAttribute('aria-hidden', 'true');
       var button = facade.querySelector('.theme-hero-video__play');
-      if (button) button.remove();
+      if (button) button.hidden = true;
       status(facade, '');
     }
 
@@ -544,6 +692,7 @@
     // waits for paint and for the hero to be near the viewport.
     function scheduleAutoplay(facade) {
       if (facade.getAttribute('data-hero-video-autoplay') === null) return;
+      if (!canLoadExternalVideos()) return;
 
       var started = false;
       function start() { if (!started) { started = true; play(facade); } }
@@ -566,7 +715,12 @@
 
     facades.forEach(function(facade) {
       var button = facade.querySelector('.theme-hero-video__play');
-      if (button) button.addEventListener('click', function(){ play(facade); });
+      if (button) button.addEventListener('click', function(){
+        var url = videoUrl(pickEmbedUrl(facade), true);
+        if (!url) { play(facade); return; }
+        if (canLoadExternalVideos()) play(facade);
+        else askVideoConsent(url, function () { onceUrls.set(facade, url); play(facade); });
+      });
       if (button && pickEmbedUrl(facade) === '') button.hidden = true;
       scheduleAutoplay(facade);
       if (window.matchMedia) {
@@ -583,6 +737,13 @@
           else query.addListener(change);
         });
       }
+    });
+    document.addEventListener('cms-cookie-consent:updated', function () {
+      facades.forEach(function (facade) {
+        onceUrls.delete(facade);
+        if (!canLoadExternalVideos()) stop(facade);
+        else if (facade.hasAttribute('data-hero-video-autoplay')) play(facade);
+      });
     });
   }
 
@@ -616,6 +777,7 @@
   initActiveNav();
   initPricingModal();
   initEditorialGoldEnhancements();
+  initExternalVideoPreviews();
   initHeroVideoFacades();
   initHeroParallax();
   syncAdminBarOffset();

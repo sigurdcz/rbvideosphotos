@@ -92,7 +92,8 @@ function register_portfolio_videos_tests(callable $test, callable $assert): void
         );
 
         $api = (string) file_get_contents($root . '/app/Controllers/ApiController.php');
-        $assert(str_contains($api, "'videos'           => \$repo->getVideos((int)\$e['id']),"), 'The API must expose the full video list.');
+        $assert(str_contains($api, "\$videos = \$repo->getVideos((int)\$e['id']);")
+            && str_contains($api, "'videos'           => \$videos,"), 'The API must expose the full video list.');
         $assert(str_contains($api, "\$repo->setVideos(\$id, \$data['video_urls'])"), 'The API must accept a video_urls list.');
     });
 

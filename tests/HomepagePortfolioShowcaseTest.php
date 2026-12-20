@@ -22,8 +22,7 @@ $stories = array_map(static fn(array $entry): array => HomepageData::portfolioSt
     ],
     '/media/thumb.webp',
     '/media/hero.webp',
-    true,
-    $entry['slug'] === 'svatebni-klip' ? 'https://img.youtube.com/vi/E29Cz-B2UdA/maxresdefault.jpg' : ''
+    true
 ), $entries);
 
 $html = ViewFactory::forTheme('golden-bash-diagonal')->render('partials/home-portfolio-showcase', ['stories' => $stories]);
@@ -51,7 +50,8 @@ $check($xpath->evaluate('string(//*[@data-work-detail]/@href)') === '/svatebni-k
 $check($xpath->evaluate('string(//*[@data-work-description])') === 'Vybraný popis příběhu', 'Use curated description');
 $check($xpath->evaluate('string(//*[@data-work-image]/@style)') === 'object-position:80% 30%', 'Preserve the Hero focal point');
 $check($xpath->evaluate('string(//*[@data-work-image]/@data-responsive-profile)') === 'homepage-showcase', 'Use the dedicated large image profile');
-$check(str_ends_with($xpath->evaluate('string((//*[@data-work-item])[1]/@data-hd-poster)'), '/maxresdefault.jpg'), 'Pass the optional video upgrade to the carousel');
+$check($xpath->evaluate('string((//*[@data-work-item])[1]/@data-image)') === '/media/hero.webp', 'Use the local video poster in the carousel');
+$check(!str_contains($html, 'youtube.com') && !str_contains($html, 'data-hd-poster'), 'No external video thumbnail or upgrade before consent');
 $check($xpath->evaluate('count(//*[@data-work-item and not(@hidden)])') === 2.0, 'Initial sidebar omits the featured story');
 
 $intro = HomepageData::portfolioStory([

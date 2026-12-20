@@ -202,12 +202,20 @@ function register_seo_audit_regression_tests(callable $test, callable $assert): 
         $portfolioDetail = (string)file_get_contents($root . '/app/ViewModels/PortfolioDetailData.php');
         $responsive = (string)file_get_contents($root . '/app/Services/Render/ResponsiveImageMarkupService.php');
 
-        $assert(str_contains($homepage, "['medium_path'] ?? \$photos[0]['thumb_path'] ?? \$photos[0]['storage_path']"));
+        $visual = \App\Services\Render\PortfolioVisual::forEntry([], [
+            'storage_path' => 'storage/media/original.jpg',
+            'medium_path' => 'storage/media/medium.webp',
+            'thumb_path' => 'storage/media/thumb.webp',
+        ]);
+        $assert(str_contains($homepage, "PortfolioVisual::forEntry(\$entry, \$photos[0] ?? null)['thumb']")
+            && $visual['thumb'] === '/media/medium.webp');
         $assert(str_contains($homepage, "'fullUrl' => \$this->publicMediaUrl"));
-        $assert(str_contains($portfolioPartial, 'data-full="<?= $this->e($photo[\'fullUrl\']) ?>"'));
+        $assert(str_contains($portfolioPartial, "'src' => (string)(\$photo['fullUrl'] ?? \$photo['url'] ?? '')")
+            && str_contains($portfolioPartial, 'class="pt-photos-data"'), 'Gallery JSON must retain full-size sources.');
         $assert(str_contains($goldenJs, "image.getAttribute('data-full')") && str_contains($goldenJs, 'thumbImage.src = item.thumb || item.src'));
         $assert(str_contains($services, "['format'] ?? '') === 'medium'"));
-        $assert(str_contains($portfolioDetail, "'hero_image' => \$gallery[0]['medium'] ?? ''"));
+        $assert(str_contains($portfolioDetail, "'hero_image' => \$visual['hero']")
+            && $visual['hero'] === '/media/medium.webp');
         $assert(str_contains($responsive, "\$responsiveProfile === 'portfolio-hero'") && str_contains($responsive, "['small', 'medium', 'large']"));
     });
 

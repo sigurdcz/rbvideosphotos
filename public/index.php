@@ -1567,18 +1567,10 @@ function resolveHomepageHeroImageUrl(int $siteId): string
 
         $entries = $portfolioRepo->allPublished($siteId);
         foreach (array_slice($entries, 0, 3) as $entry) {
-            $mediaItems = $portfolioRepo->getMedia((int)$entry['id']);
-            if (!empty($mediaItems)) {
-                $candidate = (string)($mediaItems[0]['storage_path'] ?? $mediaItems[0]['medium_path'] ?? $mediaItems[0]['thumb_path'] ?? '');
-                $url = publicMediaUrl($candidate);
-                if ($url !== '') {
-                    return $url;
-                }
-            }
-
-            $thumb = !empty($entry['video_url']) ? PortfolioRepository::youtubeThumbnail((string)$entry['video_url']) : '';
-            if ($thumb !== '') {
-                return $thumb;
+            $cover = $portfolioRepo->getMedia((int)$entry['id'], 1)[0] ?? null;
+            $image = \App\Services\Render\PortfolioVisual::forEntry($entry, $cover)['fullHero'];
+            if ($image !== '') {
+                return $image;
             }
         }
 

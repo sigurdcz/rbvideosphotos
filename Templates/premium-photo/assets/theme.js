@@ -240,15 +240,26 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
     try { return new URL(value, window.location.href).href; } catch (error) { return ""; }
   };
   const addMedia = item => {
-    const src = absoluteUrl(item.src || "");
+    if (!item.src) return;
+    const src = absoluteUrl(item.src);
     if (!src || seen.has(src)) return;
     seen.add(src);
     media.push({ ...item, src });
   };
   const addNode = node => {
     if (!node) return;
-    if (node.matches(".theme-hero-video")) {
-      addNode(node.querySelector("iframe, video, img"));
+    // A server-rendered preview is one item. Its poster and player are not extra slides.
+    if (node.matches("[data-cms-video]")) {
+      addMedia({
+        type: "embed",
+        src: node.dataset.cmsVideo,
+        poster: node.dataset.cmsVideoPoster || "",
+        alt: node.dataset.cmsVideoTitle || "Video",
+      });
+    } else if (node.closest("[data-cms-video]")) {
+      return;
+    } else if (node.matches(".theme-hero-video")) {
+      addNode(node.querySelector("[data-cms-video], iframe, video, img"));
     } else if (node.matches("img")) {
       addMedia({ type: "image", src: node.currentSrc || node.src, alt: node.alt || "" });
     } else if (node.matches("video")) {
@@ -259,12 +270,7 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
         alt: node.getAttribute("aria-label") || node.getAttribute("title") || "Video",
       });
     } else if (node.matches("iframe")) {
-      const youtubeEmbed = node.src.match(/youtube\.com\/embed\/([A-Za-z0-9_-]{6,})/);
-      const vimeoEmbed = node.src.match(/player\.vimeo\.com\/video\/(\d+)/);
-      const src = youtubeEmbed
-        ? `https://www.youtube.com/embed/${youtubeEmbed[1]}`
-        : (vimeoEmbed ? `https://player.vimeo.com/video/${vimeoEmbed[1]}?dnt=1` : node.src);
-      addMedia({ type: "embed", src, alt: node.title || "Video" });
+      addMedia({ type: "embed", src: node.src, alt: node.title || "Video" });
     } else if (node.matches("a[href]")) {
       const href = node.href;
       const youtube = href.match(/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
@@ -277,11 +283,11 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
 
   addNode(detailHero.querySelector(":scope > .hero-bg, :scope > .theme-hero-video"));
   document.querySelectorAll([
-    ".premium-video iframe", ".premium-video video",
+    ".premium-video [data-cms-video]", ".premium-video iframe", ".premium-video video",
     ".premium-article-gallery a[href]",
-    ".premium-article-body img", ".premium-article-body video", ".premium-article-body iframe",
+    ".premium-article-body [data-cms-video]", ".premium-article-body img", ".premium-article-body video", ".premium-article-body iframe",
     ".premium-article-body a[href*='youtube.com']", ".premium-article-body a[href*='youtu.be']", ".premium-article-body a[href*='vimeo.com']",
-    "main .svc-detail__img", "main .svc-hero ~ video", "main .svc-hero ~ iframe",
+    "main .svc-detail__img", "main .svc-hero ~ [data-cms-video]", "main .svc-hero ~ video", "main .svc-hero ~ iframe",
     "main .svc-hero ~ a[href*='youtube.com']", "main .svc-hero ~ a[href*='youtu.be']", "main .svc-hero ~ a[href*='vimeo.com']",
   ].join(",")).forEach(addNode);
 
@@ -303,15 +309,7 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
       const slide = document.createElement("figure");
       slide.className = "detail-media-gallery__slide";
       slide.setAttribute("aria-label", `${index + 1} z ${media.length}`);
-      if (item.type === "embed") {
-        const frame = document.createElement("iframe");
-        frame.src = item.src;
-        frame.title = item.alt || `Video ${index + 1}`;
-        frame.loading = "lazy";
-        frame.allow = "autoplay; fullscreen; picture-in-picture";
-        frame.allowFullscreen = true;
-        slide.appendChild(frame);
-      } else if (item.type === "video") {
+      if (item.type === "video") {
         const video = document.createElement("video");
         video.src = item.src;
         video.controls = true;
@@ -319,7 +317,7 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
         if (item.poster) video.poster = item.poster;
         video.setAttribute("aria-label", item.alt || `Video ${index + 1}`);
         slide.appendChild(video);
-      } else {
+      } else if (item.type === "image") {
         const image = document.createElement("img");
         image.src = item.src;
         image.alt = item.alt || "";
@@ -358,14 +356,26 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
     const show = index => {
       activeIndex = (index + media.length) % media.length;
       track.style.transform = `translate3d(${-activeIndex * 100}%,0,0)`;
-      slides.forEach((slide, slideIndex) => slide.setAttribute("aria-hidden", slideIndex === activeIndex ? "false" : "true"));
       dotButtons.forEach((dot, dotIndex) => {
         dot.classList.toggle("is-active", dotIndex === activeIndex);
         dot.setAttribute("aria-current", dotIndex === activeIndex ? "true" : "false");
       });
       status.textContent = `Médium ${activeIndex + 1} z ${media.length}`;
       slides.forEach((slide, slideIndex) => {
-        if (slideIndex !== activeIndex) slide.querySelectorAll("video").forEach(video => video.pause());
+        const active = slideIndex === activeIndex;
+        const item = media[slideIndex];
+        slide.setAttribute("aria-hidden", active ? "false" : "true");
+        slide.inert = !active;
+        if (!active) {
+          slide.querySelectorAll("video").forEach(video => video.pause());
+          if (item.type === "embed") slide.replaceChildren();
+        } else if (item.type === "embed" && !slide.hasChildNodes()) {
+          if (typeof window.cmsExternalVideos?.mount === "function") {
+            window.cmsExternalVideos.mount(slide, item.src, item.alt, item.poster || "", false);
+          } else {
+            slide.textContent = "Ovládání externího videa se nepodařilo načíst. Obnovte stránku.";
+          }
+        }
       });
     };
     dotButtons = media.map((item, index) => {
@@ -398,7 +408,9 @@ if (detailHero && !document.querySelector(".detail-media-gallery")) {
       previous.hidden = true;
       next.hidden = true;
     }
-    show(0);
+    // The theme can execute before the deferred shared video runtime.
+    if (document.readyState === "complete" || window.cmsExternalVideos) show(0);
+    else document.addEventListener("DOMContentLoaded", () => show(0), { once: true });
   }
 }
 
