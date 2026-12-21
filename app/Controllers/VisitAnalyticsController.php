@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Repositories\AnonymousWebCountsRepository;
 use App\Repositories\SiteRepository;
 use App\Repositories\VisitAnalyticsRepository;
 use App\Repositories\HealthCheckRepository;
@@ -24,14 +25,23 @@ final class VisitAnalyticsController extends Controller
         }
         $site = (new SiteRepository())->findFirst();
         $summary = null;
+        $anonymousSummary = null;
         $healthSummary = null;
         $eventSummary = null;
         $loadError = null;
+        $anonymousLoadError = null;
         $healthLoadError = null;
         $eventLoadError = null;
         if ($site && in_array($view, ['overview', 'visits'], true)) {
+            $today = new \DateTimeImmutable('today');
             try {
-                $summary = (new VisitAnalyticsRepository())->summary((int) $site['id'], $days, new \DateTimeImmutable('today'));
+                $anonymousSummary = (new AnonymousWebCountsRepository())->summary((int) $site['id'], $days, $today);
+            } catch (\PDOException $e) {
+                \App\Core\Logger::error('anonymous-counts', 'Could not load the anonymous counters', ['error_type' => get_class($e)]);
+                $anonymousLoadError = 'Souhrnné počty nejsou dostupné. Zkontrolujte migraci 147_create_anonymous_web_counts.sql.';
+            }
+            try {
+                $summary = (new VisitAnalyticsRepository())->summary((int) $site['id'], $days, $today);
             } catch (\PDOException $e) {
                 \App\Core\Logger::error('visit-analytics', $e->getMessage());
                 $loadError = 'Tabulka site_visits není dostupná. Spusťte migrace (109_create_site_visits.sql).';
@@ -79,9 +89,11 @@ final class VisitAnalyticsController extends Controller
             'days' => $days,
             'activeView' => $view,
             'summary' => $summary,
+            'anonymousSummary' => $anonymousSummary,
             'healthSummary' => $healthSummary,
             'eventSummary' => $eventSummary,
             'loadError' => $loadError,
+            'anonymousLoadError' => $anonymousLoadError,
             'healthLoadError' => $healthLoadError,
             'eventLoadError' => $eventLoadError,
             'visitEnabled' => $site ? (int) ($site['visit_analytics_enabled'] ?? 1) === 1 : false,

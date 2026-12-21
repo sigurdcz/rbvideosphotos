@@ -209,9 +209,9 @@ function register_golden_bash_theme_tests(callable $test, callable $assert): voi
         $assert(str_contains($js, "packageInput.name = 'selected_package_id'") && !str_contains($js, 'selected_package_price') && str_contains($css, '.gb-selected-package__value'), 'Selected packages must appear in a styled contact summary while submitting only their identifier.');
         $assert(str_contains($frontController, "\$_POST['selected_package_id']") && str_contains($frontController, 'CenikPageData::contactSelection') && !str_contains($frontController, "\$_POST['selected_package']"), 'Contact delivery must resolve the submitted package identifier against the published price list.');
         $assert(str_contains($js, "document.querySelector('#nase-prace')") && str_contains($js, "document.querySelector('#cenik')"), 'Golden Bash does not compose DB-owned homepage sections.');
-        $assert(str_contains($normalizer, 'Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0')
-            && str_contains($normalizer, 'icon_names=assignment,call,check_circle,description,event,event_available,expand_more,location_on,mail,photo_camera,play_circle,receipt_long,schedule,sell,verified_user,warning')
+        $assert(str_contains($normalizer, '/assets/fonts/material-symbols.css')
             && str_contains($normalizer, "str_contains(\$html, 'material-symbols-outlined')")
+            && !str_contains($layout, 'material-symbols.css')
             && !str_contains($layout, 'Material+Symbols'), 'The bounded Material Symbols subset must be requested per page and only where the icons are used, never as a render-blocking link in every layout.');
         $assert(str_contains($js, "icon.className = 'gb-service-icon'"), 'Golden Bash must preserve the stable service icon hook.');
         foreach (['Fotoaparát a videokamera', 'Filmový klip', 'Zásnubní prsten', 'Oslava', 'Firemní natáčení', 'Dron'] as $serviceIcon) {
@@ -244,8 +244,10 @@ function register_golden_bash_theme_tests(callable $test, callable $assert): voi
         $assert(str_contains($css, '.gb-contact:has(.hp-faq-item.is-open)>.container{height:620px;min-height:620px;overflow:hidden}') && str_contains($css, '.gb-contact-faq .hp-faq{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;gap:10px;overflow-x:hidden;overflow-y:auto'), 'Opening a Golden Bash FAQ answer must not increase the desktop contact section height or stretch closed rows.');
         $assert(str_contains($css, '.gb-contact-faq .hp-faq-item{padding:0!important;border:1px solid #e7dccd;border-radius:5px;background:#fff;overflow:hidden}') && str_contains($css, '.gb-contact-faq .hp-faq-question{display:flex;min-height:52px;'), 'Golden Bash homepage FAQ must use the same compact bordered-card rhythm as the contact page FAQ.');
         $assert(str_contains($css, '.gb-contact-faq .hp-faq::-webkit-scrollbar{display:none') && str_contains($css, '.gb-contact-faq>.btn-secondary,.gb-contact-faq>.gb-button{flex:0 0 auto;align-self:flex-start;margin-top:18px!important}'), 'Golden Bash FAQ must hide its internal scrollbar and keep the all-questions CTA anchored below the flexible question list.');
-        $assert(str_contains($contactCss, '.kt-form-block .kt-consent{display:flex!important;align-items:center!important') && str_contains($contactCss, '.kt-form-block .kt-consent:focus-within') && str_contains($contactCss, 'flex:0 0 22px!important') && str_contains($contactCss, '.kt-form-block .kt-consent input:checked::after'), 'The contact route consent must provide a large clickable panel with visible focus and checked states.');
-        $assert(str_contains($normalizer, 'family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0')
+        $assert(str_contains($contactPage, "partial('partials/contact-privacy'"), 'The contact route must show the shared privacy notice before submission.');
+        $materialCss = (string) file_get_contents($root . '/public/assets/fonts/material-symbols.css');
+        $assert(str_contains($materialCss, 'url(/assets/fonts/material-symbols-outlined-v1.woff2)')
+            && is_file($root . '/public/assets/fonts/material-symbols-outlined-v1.woff2')
             && str_contains($js, "document.querySelector('.gb-main>.kt-hero, .gb-main>.gb-about-hero') !== null")
             && str_contains($js, 'if (!preserveGoogleMaterialSymbols) renderSystemSymbol(node);')
             && str_contains($css, 'body.theme-golden-bash:has(.gb-main>.kt-hero) .material-symbols-outlined,')
@@ -457,8 +459,7 @@ function register_golden_bash_theme_tests(callable $test, callable $assert): voi
             'golden-bash-diagonal'
         );
         $assert(str_contains($diagonalStableHero, 'gb-hero-story-title'), 'Golden Bash Diagonal must retain the source theme server-side hero stabilization.');
-        $assert(str_contains($normalizer, 'icon_names=assignment,call,check_circle,description,event,event_available,expand_more,location_on,mail,photo_camera,play_circle,receipt_long,schedule,sell,verified_user,warning')
-            && str_contains($js, 'systemSymbols') && str_contains($js, 'gb-symbol-fallback'), 'Golden Bash must keep local fallbacks outside Contact and About while loading only a bounded Google symbol subset for those two routes.');
+        $assert(str_contains($js, 'systemSymbols') && str_contains($js, 'gb-symbol-fallback'), 'Golden Bash must preserve the system symbols used outside Contact and About.');
         $assert(str_contains($js, "pricingDetailAction.textContent = 'Zobrazit podrobný ceník'"), 'Golden Bash homepage pricing must expose the detailed-pricing CTA.');
         $assert(str_contains($css, 'body.theme-golden-bash .pf-hero::after,') && str_contains($css, 'background:linear-gradient(180deg,rgba(255,253,249,1) 0%') && str_contains($css, '.gb-services-hero>.container{padding:30px 22px 180px!important'), 'Golden Bash mobile route heroes must share the full-height vertical white fade with top-left content.');
         $assert(str_contains($css, 'body.theme-golden-bash:has(.gb-services-list) .gb-services-list .services-grid{') && str_contains($css, 'grid-template-columns:repeat(2,minmax(0,1fr))!important') && str_contains($css, '.gb-services-process__steps{') && str_contains($css, '.gb-services-benefits{'), 'Golden Bash services redesign must expose the two-column desktop cards, process timeline, and benefit strip.');

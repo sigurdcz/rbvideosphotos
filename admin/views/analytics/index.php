@@ -33,8 +33,9 @@ ob_start(); ?>
     <a class="tab-btn <?= $activeView === $viewKey ? 'active' : '' ?>" href="<?= $h($viewUrl($viewKey)) ?>" <?= $activeView === $viewKey ? 'aria-current="page"' : '' ?>><?= $h($viewLabel) ?></a>
   <?php endforeach; ?>
 </nav>
-<?php if ($measurementDisabled && $hasSite): ?><div class="alert alert-warning">Příslušné měření je vypnuté v <a href="/admin/settings">Nastavení</a> (karta Cookies, consent a analytics). Zobrazená data jsou historická.</div><?php endif; ?>
+<?php if ($measurementDisabled && $hasSite): ?><div class="alert alert-warning">Podrobné měření lze zapnout v <a href="/admin/settings">Nastavení</a> na kartě Cookies, consent a analytics.</div><?php endif; ?>
 <?php if (!empty($loadError) && in_array($activeView, ['overview', 'visits'], true)): ?><div class="alert alert-danger"><?= $h($loadError) ?></div><?php endif; ?>
+<?php if (!empty($anonymousLoadError)): ?><div class="alert alert-danger"><?= $h($anonymousLoadError) ?></div><?php endif; ?>
 <?php if (!empty($healthLoadError) && in_array($activeView, ['overview', 'health'], true)): ?><div class="alert alert-danger"><?= $h($healthLoadError) ?></div><?php endif; ?>
 <?php if (!empty($eventLoadError) && in_array($activeView, ['overview', 'events'], true)): ?><div class="alert alert-danger"><?= $h($eventLoadError) ?></div><?php endif; ?>
 <?php if (!$hasSite): ?><div class="card"><p>Nejprve <a href="/admin/settings">nastavte web</a>.</p></div><?php endif; ?>
@@ -50,6 +51,34 @@ ob_start(); ?>
   </label>
   <button type="submit" class="btn btn-primary">Zobrazit</button>
 </form>
+
+<?php if (is_array($anonymousSummary ?? null)): ?>
+<section class="analytics-section" aria-labelledby="anonymous-counts-heading">
+  <div class="analytics-section__head">
+    <div><h2 id="anonymous-counts-heading">Souhrnné počty</h2><p class="help-text">Zobrazení zahrnují opakovaná načtení i roboty. Odmítnutí počítá kliknutí na tlačítko „Odmítnout vše“.</p></div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-num"><?= $h(number_format($anonymousSummary['page_views'], 0, ',', ' ')) ?></div><div class="stat-lbl">Zobrazení stránek</div></div>
+    <div class="stat-card"><div class="stat-num"><?= $h(number_format($anonymousSummary['reject_all'], 0, ',', ' ')) ?></div><div class="stat-lbl">Kliknutí na „Odmítnout vše“</div></div>
+  </div>
+  <?php if ($activeView === 'visits' && $anonymousSummary['daily'] !== []): ?>
+    <div class="analytics-event-grid analytics-event-grid--wide">
+      <div class="card" style="padding:16px">
+        <div class="card-title">Denní součty</div>
+        <table class="data-table" style="width:100%">
+          <thead><tr><th>Datum</th><th>Zobrazení</th><th>Odmítnutí</th></tr></thead>
+          <tbody>
+          <?php foreach ($anonymousSummary['daily'] as $row): ?>
+            <tr><td><?= $h($row['day']) ?></td><td><?= $h(number_format((int) $row['page_views'], 0, ',', ' ')) ?></td><td><?= $h(number_format((int) $row['reject_all'], 0, ',', ' ')) ?></td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php $renderTop('Nejčastěji zobrazené stránky', $anonymousSummary['top_paths']); ?>
+    </div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php if ($activeView === 'overview'): ?>
 <section class="analytics-section" aria-labelledby="overview-heading">
@@ -75,9 +104,8 @@ ob_start(); ?>
       <div class="stat-card"><div class="stat-num"><?= $h(number_format((int) $healthSummary['unhealthy'], 0, ',', ' ')) ?></div><div class="stat-lbl">Nezdravé kontroly</div></div>
     <?php endif; ?>
     <?php if (is_array($summary)): ?>
-      <div class="stat-card"><div class="stat-num"><?= $h(number_format($summary['visits'], 0, ',', ' ')) ?></div><div class="stat-lbl">Návštěvy</div></div>
+      <div class="stat-card"><div class="stat-num"><?= $h(number_format($summary['visits'], 0, ',', ' ')) ?></div><div class="stat-lbl">Podrobně měřené návštěvy</div></div>
       <div class="stat-card"><div class="stat-num"><?= $h(number_format($summary['uniques'], 0, ',', ' ')) ?></div><div class="stat-lbl">Unikátní návštěvníci</div></div>
-      <div class="stat-card"><div class="stat-num"><?= $h(number_format((float) $summary['consent_share'], 1, ',', ' ')) ?> %</div><div class="stat-lbl">Návštěvy se souhlasem</div></div>
     <?php endif; ?>
     <?php if (is_array($eventSummary)): ?>
       <div class="stat-card"><div class="stat-num"><?= $h(number_format($eventSummary['events'], 0, ',', ' ')) ?></div><div class="stat-lbl">Frontendové události</div></div>
@@ -326,8 +354,8 @@ ob_start(); ?>
 
 <?php if ($activeView === 'visits'): ?>
 <section class="analytics-section" aria-labelledby="visits-heading">
-<h2 id="visits-heading">Návštěvnost (vlastní měření)</h2>
-<p>Záloha k Google Analytics, nezávislá na GA4/GTM. Bez souhlasu s analytickými cookies se ukládá jen serverový záznam s denně rotujícím anonymním otiskem (IP adresa se neukládá); identifikátor návštěvníka v cookie <code>cms_vid</code> vzniká až po souhlasu. Data se uchovávají 14 měsíců.</p>
+<h2 id="visits-heading">Podrobné měření návštěvnosti</h2>
+<p>Nové podrobné záznamy vznikají po analytickém souhlasu a používají cookie <code>cms_vid</code>. Přehled může obsahovat i starší záznamy z doby před zavedením této podmínky. Podrobné záznamy se uchovávají 14 měsíců.</p>
 
 <?php if (is_array($summary)): ?>
 <p class="help-text">Období <?= $h($summary['from']) ?> až <?= $h($summary['to']) ?>.</p>
@@ -338,7 +366,7 @@ ob_start(); ?>
   <div class="stat-card"><div class="stat-num"><?= $h(number_format((float) $summary['consent_share'], 1, ',', ' ')) ?> %</div><div class="stat-lbl">Podíl návštěv se souhlasem</div></div>
   <div class="stat-card"><div class="stat-num"><?= $h(number_format($summary['bots'], 0, ',', ' ')) ?></div><div class="stat-lbl">Roboti (nezapočteni)</div></div>
 </div>
-<p class="help-text">Anonymní otisk se mění každý den, proto se stejný návštěvník bez souhlasu počítá v každém dni zvlášť. Unikátní návštěvníci se souhlasem se počítají přes celé období.</p>
+<p class="help-text">Denní unikátní návštěvníci vycházejí z otisku, který se mění každý den. Unikátní návštěvníci podle cookie se za zvolené období sčítají podle počtu různých identifikátorů.</p>
 
 <?php $maxDay = 0; foreach ($summary['daily'] as $row) { $maxDay = max($maxDay, (int) $row['visits']); } ?>
 <div class="card" style="padding:16px">

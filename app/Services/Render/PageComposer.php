@@ -83,6 +83,7 @@ final class PageComposer
         $isHome   = (bool)$ctx['isHome'];
         $pageKey  = (string)$ctx['pageKey'];
         $editMode = (bool)($ctx['editMode'] ?? false);
+        $showPageMedia = $pageKey !== 'ochrana-osobnich-udaju';
 
         $html = HomepageSectionRenderer::injectHomepageMissingSections($html, $blocks, $isHome);
         $html = HomepageSectionRenderer::injectHomepageThemeDataSources($html, $blocks, $isHome);
@@ -95,15 +96,19 @@ final class PageComposer
         $html = HomepageSectionRenderer::injectHomepageAboutVisualSource($html, (int)$page['id'], (int)$page['site_id'], $isHome);
         $html = GoldenBashAboutRenderer::compose($html, $isHome, self::themeKey($ctx), $editMode);
         $html = HomepageSectionRenderer::removeLegacyVideoWeddingTag($html);
-        $html = SharedProcessRenderer::inject($html, self::themeKey($ctx));
+        if ($showPageMedia) {
+            $html = SharedProcessRenderer::inject($html, self::themeKey($ctx));
+        }
         $html = HeroEnhancementRenderer::inject($html, self::themeKey($ctx));
         $html = $renderer->injectAssets($html, (string)$ctx['css'], (string)$ctx['js']);
         $html = $renderer->injectSeo($html, (string)$ctx['seoHead'], (string)$ctx['bodyScripts']);
         $html = FooterRenderer::injectFooterSocials($html, (int)$site['id'], self::themeKey($ctx));
         $html = \injectSiteLogo($html, $site);
-        $html = \injectPageHeroImage($html, (int)$page['id'], $site);
-        $html = \injectHomepageHeroImage($html, (int)$site['id'], $isHome);
-        $html = \injectPageHeroVideo($html, $site, (int)$page['id'], $pageKey);
+        if ($showPageMedia) {
+            $html = \injectPageHeroImage($html, (int)$page['id'], $site);
+            $html = \injectHomepageHeroImage($html, (int)$site['id'], $isHome);
+            $html = \injectPageHeroVideo($html, $site, (int)$page['id'], $pageKey);
+        }
         $html = MarkupNormalizer::injectBodyPageKey($html, $pageKey);
         if (!$isHome) {
             $pagePath = \normalizeBreadcrumbUrl((string)($page['url_path'] ?? ''));
@@ -140,6 +145,7 @@ final class PageComposer
         $page    = (array)$ctx['page'];
         $isHome  = (bool)$ctx['isHome'];
         $pageKey = (string)$ctx['pageKey'];
+        $showPageMedia = $pageKey !== 'ochrana-osobnich-udaju';
 
         $html = HomepageSectionRenderer::injectHomepageMissingSections($html, $blocks, $isHome);
         $html = HomepageSectionRenderer::injectHomepageThemeDataSources($html, $blocks, $isHome);
@@ -152,14 +158,18 @@ final class PageComposer
         $html = HomepageSectionRenderer::injectHomepageAboutVisualSource($html, (int)$page['id'], (int)($page['site_id'] ?? 0), $isHome);
         $html = GoldenBashAboutRenderer::compose($html, $isHome, self::themeKey($ctx));
         $html = HomepageSectionRenderer::removeLegacyVideoWeddingTag($html);
-        $html = SharedProcessRenderer::inject($html, self::themeKey($ctx));
+        if ($showPageMedia) {
+            $html = SharedProcessRenderer::inject($html, self::themeKey($ctx));
+        }
         $html = HeroEnhancementRenderer::inject($html, self::themeKey($ctx));
         $html = $renderer->injectAssets($html, (string)$ctx['css'], (string)$ctx['js']);
         $html = $renderer->injectSeo($html, (string)$ctx['seoHead'], (string)$ctx['bodyScripts']);
         $html = FooterRenderer::injectFooterSocials($html, (int)($site['id'] ?? 0), self::themeKey($ctx));
         $html = $chrome->injectSiteLogo($html, $site);
-        $html = $chrome->injectPageHeroImage($html, (int)$page['id'], $site);
-        $html = $chrome->injectPageHeroVideo($html, $site, (int)$page['id']);
+        if ($showPageMedia) {
+            $html = $chrome->injectPageHeroImage($html, (int)$page['id'], $site);
+            $html = $chrome->injectPageHeroVideo($html, $site, (int)$page['id']);
+        }
         $html = MarkupNormalizer::injectBodyPageKey($html, $pageKey);
         $html = MarkupNormalizer::normalizeLegacyFrontendMarkup($html);
         $html = ResponsiveImageMarkupService::optimize($html, (int)($site['id'] ?? 0));

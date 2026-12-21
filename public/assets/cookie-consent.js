@@ -35,6 +35,15 @@
       if(manager.savePreferences(data)) hide();
       else show('settings');
     }
+    function countRejectAll(){
+      fetch('/api/cookie-reject-all', {
+        method:'POST', mode:'same-origin', credentials:'omit', referrerPolicy:'no-referrer', keepalive:true
+      }).then(function(response){
+        if(!response.ok) console.error('[cookie-consent] Kliknutí na odmítnutí se nepodařilo započítat.', response.status);
+      }).catch(function(){
+        console.error('[cookie-consent] Požadavek na započítání odmítnutí se nepodařilo odeslat.');
+      });
+    }
     function syncSettingsButton(){
       if(!settingsBtn) return;
       var expanded=box.dataset.mode==='settings';
@@ -139,7 +148,8 @@
     }
     if(rejectAll&&rejectAll.dataset.cookieBound!=='1'){
       rejectAll.dataset.cookieBound='1';
-      rejectAll.addEventListener('click',function(){
+      rejectAll.addEventListener('click',function(event){
+        if(event.isTrusted && window.fetch) countRejectAll();
         save(manager.defaultPreferences());
       });
     }

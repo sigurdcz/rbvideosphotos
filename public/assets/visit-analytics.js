@@ -1,17 +1,14 @@
 /*
  * First-party visit measurement - a fallback next to GA4/GTM, independent of both.
  *
- * Sends one beacon per page load to POST /api/visit. Without explicit analytics
- * consent nothing is stored in the browser (no cookie, no web storage); the server
- * keeps only a daily rotating hash. Only after explicit consent in the cookie bar
- * (window.cmsCookieConsent.enabled && canLoadAnalytics()) a random id is kept in the
- * cms_vid cookie. When the bar is disabled canLoadAnalytics() returns true without
- * any user choice, so cc.enabled is required as well. Never throws, never blocks.
+ * Sends at most one beacon per page, after analytics consent. The cms_vid
+ * cookie is removed when consent is missing or withdrawn.
  */
 (function(){
   var COOKIE = 'cms_vid';
   var MAX_AGE = 34128000; // ~13 months
   var ENDPOINT = '/api/visit';
+  var recorded = false;
 
   function consentApi(){
     var cc = window.cmsCookieConsent;
@@ -111,13 +108,14 @@
 
   function record(){
     try {
-      var consent = explicitConsent();
-      var vid = null;
-      if (consent) {
-        vid = setVisitorCookie();
-      } else {
+      if (!explicitConsent()) {
         deleteVisitorCookie();
+        return;
       }
+      if (recorded || document.prerendering) return;
+      var vid = setVisitorCookie();
+      if (!vid) return;
+      recorded = true;
       var search = window.location.search || '';
       send({
         p: String(window.location.pathname || '/').slice(0, 255),
@@ -126,8 +124,8 @@
         m: queryParam(search, 'utm_medium'),
         c: queryParam(search, 'utm_campaign'),
         w: window.screen && window.screen.width ? Math.round(window.screen.width) : null,
-        v: consent ? vid : null,
-        a: consent ? 1 : 0
+        v: vid,
+        a: 1
       });
     } catch (e) {}
   }
@@ -137,18 +135,7 @@
     if (navigator.webdriver) return;
     if (document.getElementById('cms-adminbar')) return;
 
-    // Consent changes only adjust the cookie; they never send a second beacon.
-    document.addEventListener('cms-cookie-consent:updated', function(event){
-      try {
-        var detail = event && event.detail;
-        var cc = consentApi();
-        if (detail && detail.analytics === true && cc && cc.enabled === true) {
-          setVisitorCookie();
-        } else if (detail && detail.analytics === false) {
-          deleteVisitorCookie();
-        }
-      } catch (e) {}
-    });
+    document.addEventListener('cms-cookie-consent:updated', record);
 
     // One beacon per real page load. A back/forward-cache restore (pageshow with
     // persisted=true) does not re-run this script, so it is deliberately not counted.
