@@ -409,4 +409,17 @@ function register_visit_analytics_tests(callable $test, callable $assert): void
         $controller = (string) file_get_contents($root . '/app/Controllers/VisitAnalyticsController.php');
         $assert(str_contains($controller, '$this->requireAdmin()'), 'Analytics overview must be admin-only.');
     });
+
+    $test('detailed visits require an affirmative choice and the matching visitor cookie', function () use ($assert, $validBody): void {
+        $id = str_repeat('a', 32);
+        $accepted = VisitAnalyticsService::parsePayload($validBody(['a' => 1, 'v' => $id]));
+        $declined = VisitAnalyticsService::parsePayload($validBody(['a' => 0, 'v' => $id]));
+        $withoutId = VisitAnalyticsService::parsePayload($validBody(['a' => 1]));
+        $assert(VisitAnalyticsService::hasAnalyticsConsent($accepted, $id));
+        $assert(!VisitAnalyticsService::hasAnalyticsConsent($declined, $id));
+        $assert(!VisitAnalyticsService::hasAnalyticsConsent($withoutId, $id));
+        $assert(!VisitAnalyticsService::hasAnalyticsConsent($accepted, null));
+        $assert(!VisitAnalyticsService::hasAnalyticsConsent($accepted, str_repeat('b', 32)));
+        $assert(!VisitAnalyticsService::hasAnalyticsConsent($accepted, [$id]));
+    });
 }

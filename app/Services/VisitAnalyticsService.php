@@ -13,12 +13,9 @@ use App\Core\Env;
  * SQL lives in App\Repositories\VisitAnalyticsRepository, the HTTP glue in
  * tryRecordVisitBeacon() in public/index.php.
  *
- * Privacy model: without analytics consent the browser stores nothing and the
- * server keeps only a salted HMAC of IP + User-Agent + day, truncated to 32 hex
- * characters. The day is part of the input, so the same visitor gets a new hash
- * every day and visits cannot be linked across days. The IP is never stored.
- * With explicit analytics consent the browser also sends its own random cms_vid
- * cookie value, which is stored as visitor_id.
+ * Detailed measurement requires an affirmative analytics choice and a payload
+ * matching the cms_vid cookie. The record contains that ID and a daily hash
+ * derived from IP and User-Agent. The raw IP is absent from the record.
  */
 final class VisitAnalyticsService
 {
@@ -34,7 +31,13 @@ final class VisitAnalyticsService
     public const THROTTLE_SCOPE = 'visit_beacon';
     /** Throttle files older than this are stale: window 60 s + lock 300 s, with a wide margin. */
     public const THROTTLE_STALE_SECONDS = 3600;
-    public const REJECTION_REASONS = ['foreign_origin', 'invalid_payload', 'missing_secret', 'throttled', 'other'];
+    public const REJECTION_REASONS = ['foreign_origin', 'invalid_payload', 'consent_required', 'missing_secret', 'throttled', 'other'];
+
+    public static function hasAnalyticsConsent(array $payload, mixed $cookieVisitorId): bool
+    {
+        return $payload['a'] === true && $payload['v'] !== null
+            && is_string($cookieVisitorId) && hash_equals($payload['v'], $cookieVisitorId);
+    }
 
     /**
      * Salted, daily rotating visitor hash; the raw IP never leaves this function.

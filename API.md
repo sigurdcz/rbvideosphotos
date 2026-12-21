@@ -4,9 +4,13 @@ REST API je dostupne na `/api/v1/*`. Vsechny endpointy vraceji JSON a vyzaduji a
 
 ## Interni verejne beacon endpointy
 
-`POST /api/visit` a `POST /api/tracking-event` nejsou soucasti autentizovaneho REST API. Volá je pouze frontend stejného originu před založením session. Event endpoint přijímá nejvýše 1 024 bajtů JSON ve tvaru `{"e":"phone_click","p":"/kontakt","a":1}`. Název musí být v pevném `GtmEventCatalog`, cesta nesmí mířit do `/admin` a `a` označuje výslovný analytický souhlas. Parametry GTM eventu se neposílají ani neukládají.
+`POST /api/visit`, `POST /api/cookie-reject-all` a `POST /api/tracking-event` volá frontend stejného originu před založením session. Jsou oddělené od autentizovaného REST API.
 
-Odpovědi: `204` uložený nebo záměrně ignorovaný bot/vypnuté měření, `400` neplatný payload, `403` cizí origin, `405` jiná metoda, `429` limit a `503` chybějící serverový HMAC secret nebo chyba DB. Endpoint nepotvrzuje přijetí události v GA4; eviduje pouze úspěšný frontendový dispatch do `dataLayer`/`gtag`.
+- `POST /api/visit` ukládá podrobné měření, pokud je povolené pro daný web, JSON obsahuje `a=1` a jeho `v` odpovídá hodnotě cookie `cms_vid`. Odpověď `204` zahrnuje úspěšný zápis i požadavky zahozené kvůli nastavení, souhlasu nebo neplatnému vstupu. Jiná metoda vrací `405`, překročený limit `429`.
+- `POST /api/cookie-reject-all` přijímá prázdný požadavek při kliknutí na „Odmítnout vše“. Frontend ho posílá bez cookies, referreru a těla. `204` potvrzuje zvýšení denního součtu, `400` označuje tělo nebo query, `403` cizí origin, `405` jinou metodu a `503` nedostupný součet.
+- `POST /api/tracking-event` přijímá nejvýše 1 024 bajtů JSON ve tvaru `{"e":"phone_click","p":"/kontakt","a":1}`. Název musí být v `GtmEventCatalog`, cesta nesmí mířit do `/admin` a `a` označuje výslovný analytický souhlas. Parametry GTM eventu se neposílají ani neukládají.
+
+Odpovědi `/api/tracking-event` jsou `204` pro uloženou nebo záměrně ignorovanou událost, `400` pro neplatné tělo, `403` pro cizí origin, `405` pro jinou metodu, `429` při překročení limitu a `503` při chybě DB nebo chybějícím tajném klíči. Endpoint eviduje odeslání do `dataLayer` či `gtag`.
 
 ## Autentizace
 

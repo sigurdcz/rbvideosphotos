@@ -15,6 +15,7 @@ use App\Core\Env;
 use App\Core\Logger;
 use App\Core\Runtime;
 use App\Core\Version;
+use App\Repositories\AnonymousWebCountsRepository;
 use App\Repositories\BlockRepository;
 use App\Repositories\BlogRepository;
 use App\Repositories\ContactRepository;
@@ -54,8 +55,56 @@ Env::load(dirname(__DIR__) . '/.env');
 $backupRestoreLock = \App\Services\Backup\RestoreLock::guard(dirname(__DIR__) . '/storage');
 
 date_default_timezone_set(Config::get('app', 'timezone', 'Europe/Prague'));
+$earlyUri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+$normalizedEarlyUri = rtrim((string) $earlyUri, '/') ?: '/';
 Runtime::boot('public');
-Runtime::startRequest();
+if (tryRecordRejectAllClick($normalizedEarlyUri)) {
+    exit;
+}
+if ($normalizedEarlyUri !== '/api/visit') {
+    Runtime::startRequest();
+}
+
+function tryRecordRejectAllClick(string $uri): bool
+{
+    if ($uri !== '/api/cookie-reject-all') {
+        return false;
+    }
+
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex');
+
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        header('Allow: POST');
+        http_response_code(405);
+        return true;
+    }
+
+    if (!VisitAnalyticsService::isSameOrigin($_SERVER)) {
+        http_response_code(403);
+        return true;
+    }
+
+    if (($_SERVER['QUERY_STRING'] ?? '') !== '' || file_get_contents('php://input', false, null, 0, 1) !== '') {
+        http_response_code(400);
+        return true;
+    }
+
+    try {
+        $site = (new SiteRepository())->findFirst();
+        if ($site === null) {
+            http_response_code(503);
+            return true;
+        }
+        (new AnonymousWebCountsRepository())->recordRejectAll((int) $site['id'], new DateTimeImmutable('today'));
+        http_response_code(204);
+    } catch (\Throwable $e) {
+        Logger::error('anonymous-counts', 'Could not count the reject-all click', ['error_type' => get_class($e)]);
+        http_response_code(503);
+    }
+
+    return true;
+}
 
 function tryServeSecurityTxt(string $uri): bool
 {
@@ -88,8 +137,6 @@ function tryServeSecurityTxt(string $uri): bool
     return true;
 }
 
-$earlyUri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
-
 // Public machine-readable liveness/readiness endpoint. It runs before sessions,
 // visit analytics and page routing, so monitoring never creates a cookie or a
 // site_visits row and the response cannot be mistaken for a CMS page.
@@ -101,7 +148,7 @@ if ((new HealthCheckHttpResponder())->serve((string) $earlyUri)) {
 if ((new PhpRuntimeInfoHttpResponder())->serve((string) $earlyUri)) {
     exit;
 }
-$earlyUri = rtrim((string) $earlyUri, '/') ?: '/';
+$earlyUri = $normalizedEarlyUri;
 if (tryServeSecurityTxt($earlyUri)) {
     exit;
 }
@@ -240,9 +287,8 @@ if (tryServePublicAssetWithoutSession($earlyUri)) {
  * aggregated per reason, see logRejectedVisitBeacon()), 405 for other methods and
  * 429 when one network (IPv4 /24, IPv6 /48) floods the endpoint. Without
  * VISIT_ANALYTICS_SALT / API_KEY nothing is recorded. Validation and hashing live
- * in VisitAnalyticsService; the IP is used for the hash and the throttle bucket
- * only and is never stored in site_visits (the generic traffic log still sees it,
- * see ARCHITECTURE.md).
+ * in VisitAnalyticsService. The payload must show analytics consent and match
+ * the visitor cookie before IP-based throttling and detailed measurement.
  */
 function tryRecordVisitBeacon(string $uri): bool
 {
@@ -266,6 +312,19 @@ function tryRecordVisitBeacon(string $uri): bool
         return true;
     }
 
+    $body = file_get_contents('php://input', false, null, 0, VisitAnalyticsService::MAX_BODY_BYTES + 1);
+    $payload = is_string($body) ? VisitAnalyticsService::parsePayload($body) : null;
+    if ($payload === null) {
+        logRejectedVisitBeacon('invalid_payload');
+        http_response_code(204);
+        return true;
+    }
+    if (!VisitAnalyticsService::hasAnalyticsConsent($payload, $_COOKIE['cms_vid'] ?? null)) {
+        logRejectedVisitBeacon('consent_required');
+        http_response_code(204);
+        return true;
+    }
+
     // Without a server-side secret the visitor hash could be recomputed by anyone,
     // so nothing is measured (and no throttle state is written) until one is set.
     $secret = VisitAnalyticsService::secret();
@@ -275,36 +334,29 @@ function tryRecordVisitBeacon(string $uri): bool
         return true;
     }
 
-    $ip = RequestThrottle::currentIp();
-    $throttle = RequestThrottle::hit(
-        VisitAnalyticsService::THROTTLE_SCOPE,
-        VisitAnalyticsService::throttleKey($ip),
-        60,
-        60,
-        300
-    );
-    // Lazy cleanup: roughly one beacon in a hundred removes up to 200 stale visit throttle files.
-    if (random_int(1, 100) === 1) {
-        RequestThrottle::purgeStale(VisitAnalyticsService::THROTTLE_SCOPE, VisitAnalyticsService::THROTTLE_STALE_SECONDS, 200);
-    }
-    if ($throttle['locked']) {
-        logRejectedVisitBeacon('throttled');
-        http_response_code(429);
-        header('Retry-After: ' . max(1, (int) $throttle['retry_after']));
-        return true;
-    }
-
-    $body = file_get_contents('php://input', false, null, 0, VisitAnalyticsService::MAX_BODY_BYTES + 1);
-    $payload = is_string($body) ? VisitAnalyticsService::parsePayload($body) : null;
-    if ($payload === null) {
-        logRejectedVisitBeacon('invalid_payload');
-        http_response_code(204);
-        return true;
-    }
-
     try {
         $site = (new SiteRepository())->findFirst();
-        if ($site && (int) ($site['visit_analytics_enabled'] ?? 1) === 1) {
+        if ($site && (int) ($site['visit_analytics_enabled'] ?? 1) === 1
+            && (int) ($site['cookie_consent_enabled'] ?? 0) === 1
+            && (int) ($site['cookie_consent_analytics_enabled'] ?? 1) === 1) {
+            $ip = RequestThrottle::currentIp();
+            $throttle = RequestThrottle::hit(
+                VisitAnalyticsService::THROTTLE_SCOPE,
+                VisitAnalyticsService::throttleKey($ip),
+                60,
+                60,
+                300
+            );
+            if (random_int(1, 100) === 1) {
+                RequestThrottle::purgeStale(VisitAnalyticsService::THROTTLE_SCOPE, VisitAnalyticsService::THROTTLE_STALE_SECONDS, 200);
+            }
+            if ($throttle['locked']) {
+                logRejectedVisitBeacon('throttled');
+                http_response_code(429);
+                header('Retry-After: ' . max(1, (int) $throttle['retry_after']));
+                return true;
+            }
+
             $now = new DateTimeImmutable('now');
             $ownHosts = [(string) ($_SERVER['HTTP_HOST'] ?? ''), (string) ($site['domain'] ?? '')];
             $repository = new VisitAnalyticsRepository();
@@ -447,6 +499,28 @@ if (tryRecordTrackingEvent($earlyUri)) {
 }
 Auth::start();
 
+function sendPublicHtml(string $html, array $site, string $pagePath): void
+{
+    $purpose = (string) ($_SERVER['HTTP_SEC_PURPOSE'] ?? $_SERVER['HTTP_PURPOSE'] ?? '');
+    if (!defined('SEO_CMS_GOLDEN_BOOTSTRAP')
+        && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+        && (http_response_code() ?: 200) === 200
+        && stripos($purpose, 'prefetch') === false
+        && stripos($purpose, 'prerender') === false
+        && !Auth::check()) {
+        $path = VisitAnalyticsService::sanitizePath($pagePath);
+        if ($path !== null) {
+            try {
+                (new AnonymousWebCountsRepository())->recordPageView((int) $site['id'], new DateTimeImmutable('today'), $path);
+            } catch (\Throwable $e) {
+                Logger::error('anonymous-counts', 'Could not count the page view', ['error_type' => get_class($e)]);
+            }
+        }
+    }
+
+    echo $html;
+}
+
 function tryServeDatabasePage(string $uri, bool $authenticated = false, bool $previewMode = false): bool
 {
     $slug = ltrim($uri, '/');
@@ -581,7 +655,7 @@ function tryServeDatabasePage(string $uri, bool $authenticated = false, bool $pr
         ]);
 
         header('Content-Type: text/html; charset=UTF-8');
-        echo $html;
+        sendPublicHtml($html, $site, '/' . $pagePath);
         return true;
     } catch (\Throwable $e) {
         Logger::error('frontend-render', $e->getMessage(), [
@@ -2112,7 +2186,7 @@ HTML;
         'description' => trim((string)$heroSub),
         'path' => '/sluzby',
     ]);
-    echo sanitizeFrontendHtml($html, $site);
+    sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/sluzby');
     return true;
 }
 
@@ -2274,7 +2348,7 @@ HTML;
             'description' => $heroSub,
             'path' => '/nase-prace',
         ]);
-        echo sanitizeFrontendHtml($html, $site);
+        sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/nase-prace');
         return true;
     }
 
@@ -2381,7 +2455,7 @@ HTML;
                 $detailData['entry']['hero_image']
             )],
         ]);
-        echo sanitizeFrontendHtml($html, $site);
+        sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/' . $entry['slug']);
         return true;
     }
 
@@ -2474,7 +2548,7 @@ function tryServeFaqPage(): bool
         'path' => '/faq',
         'json_ld' => [renderFaqPageJsonLd($site, $items)],
     ]);
-    echo sanitizeFrontendHtml($html, $site);
+    sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/faq');
     return true;
 }
 
@@ -2586,7 +2660,7 @@ function tryServeKontaktPage(): bool
         'path' => '/kontakt',
         'json_ld' => [renderContactPageJsonLd($site, $contact)],
     ]);
-    echo sanitizeFrontendHtml($html, $site);
+    sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/kontakt');
     return true;
 }
 
@@ -2670,7 +2744,7 @@ HTML;
         'path' => '/blog',
         'json_ld' => [renderBlogListingJsonLd($site, $posts)],
     ]);
-    echo sanitizeFrontendHtml($html, $site);
+    sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/blog');
     return true;
 }
 
@@ -2766,7 +2840,7 @@ HTML;
         'og_image' => $featuredImageUrl ?? '',
         'json_ld' => [renderBlogPostJsonLd($site, $post, $canonical, $featuredImageUrl)],
     ]);
-    echo sanitizeFrontendHtml($html, $site);
+    sendPublicHtml(sanitizeFrontendHtml($html, $site), $site, '/' . $post['slug']);
     return true;
 }
 
