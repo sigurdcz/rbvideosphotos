@@ -3,10 +3,9 @@ INSERT INTO templates (site_id, name, html_source)
 SELECT s.id, 'Ochrana osobních údajů – poptávky',
   '<article class="contact-privacy-policy"><h1 data-block="heading"></h1><div data-block="body"></div></article>'
 FROM sites s
+LEFT JOIN templates existing ON existing.site_id = s.id AND existing.name = 'Ochrana osobních údajů – poptávky'
 WHERE TRIM(TRAILING '/' FROM LOWER(s.domain)) IN ('https://rbvideosphotos.cz', 'https://staging.rbvideosphotos.cz')
-  AND NOT EXISTS (
-    SELECT 1 FROM templates t WHERE t.site_id = s.id AND t.name = 'Ochrana osobních údajů – poptávky'
-  )
+  AND existing.id IS NULL
   AND NOT EXISTS (
     SELECT 1 FROM pages p WHERE p.site_id = s.id AND p.slug = 'ochrana-osobnich-udaju'
   );
@@ -15,10 +14,9 @@ INSERT INTO pages (site_id, template_id, title, slug, url_path, language, status
 SELECT s.id, MIN(t.id), 'Zásady ochrany osobních údajů', 'ochrana-osobnich-udaju', 'ochrana-osobnich-udaju', 'cs', 'published', NOW()
 FROM sites s
 JOIN templates t ON t.site_id = s.id AND t.name = 'Ochrana osobních údajů – poptávky'
+LEFT JOIN pages existing ON existing.site_id = s.id AND existing.slug = 'ochrana-osobnich-udaju'
 WHERE TRIM(TRAILING '/' FROM LOWER(s.domain)) IN ('https://rbvideosphotos.cz', 'https://staging.rbvideosphotos.cz')
-  AND NOT EXISTS (
-    SELECT 1 FROM pages p WHERE p.site_id = s.id AND p.slug = 'ochrana-osobnich-udaju'
-  )
+  AND existing.id IS NULL
 GROUP BY s.id;
 
 INSERT INTO content_blocks (page_id, block_key, block_type, label, content, sort_order, autofill_disabled)
@@ -26,9 +24,10 @@ SELECT p.id, 'heading', 'text', 'Nadpis', 'Zásady ochrany osobních údajů', 1
 FROM pages p
 JOIN templates t ON t.id = p.template_id AND t.name = 'Ochrana osobních údajů – poptávky'
 JOIN sites s ON s.id = p.site_id
+LEFT JOIN content_blocks existing ON existing.page_id = p.id AND existing.block_key = 'heading'
 WHERE p.slug = 'ochrana-osobnich-udaju'
   AND TRIM(TRAILING '/' FROM LOWER(s.domain)) IN ('https://rbvideosphotos.cz', 'https://staging.rbvideosphotos.cz')
-  AND NOT EXISTS (SELECT 1 FROM content_blocks b WHERE b.page_id = p.id AND b.block_key = 'heading');
+  AND existing.id IS NULL;
 
 INSERT INTO content_blocks (page_id, block_key, block_type, label, content, sort_order, autofill_disabled)
 SELECT p.id, 'body', 'html', 'Zpracování údajů z kontaktních formulářů',
@@ -48,6 +47,7 @@ SELECT p.id, 'body', 'html', 'Zpracování údajů z kontaktních formulářů',
 FROM pages p
 JOIN templates t ON t.id = p.template_id AND t.name = 'Ochrana osobních údajů – poptávky'
 JOIN sites s ON s.id = p.site_id
+LEFT JOIN content_blocks existing ON existing.page_id = p.id AND existing.block_key = 'body'
 WHERE p.slug = 'ochrana-osobnich-udaju'
   AND TRIM(TRAILING '/' FROM LOWER(s.domain)) IN ('https://rbvideosphotos.cz', 'https://staging.rbvideosphotos.cz')
-  AND NOT EXISTS (SELECT 1 FROM content_blocks b WHERE b.page_id = p.id AND b.block_key = 'body');
+  AND existing.id IS NULL;
