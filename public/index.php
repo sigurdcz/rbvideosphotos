@@ -2911,10 +2911,10 @@ try {
         $selectedPackage = \App\ViewModels\CenikPageData::contactSelection((int)($site['id'] ?? 0), $selectedPackageId);
         $invalidPackageSelection = $selectedPackageId !== '' && $selectedPackage === null;
         $message = trim($_POST['message']       ?? '');
-        $privacyConsent = !empty($_POST['privacy_consent']);
+        $formComplete = $name && $contact && $shootingType && $message;
         $contactMailSent = false;
         $contactSaved = false;
-        if (!$invalidPackageSelection && $name && $contact && $shootingType && $message && $privacyConsent) {
+        if (!$invalidPackageSelection && $formComplete) {
             $subject = 'Nová zpráva z webu - ' . $name;
             $body    = "Jméno: {$name}\nKontakt: {$contact}\nTyp focení: {$shootingType}\nMísto akce: {$eventPlace}\n\nZpráva:\n{$message}";
             if ($selectedPackage !== null) {
@@ -2954,14 +2954,13 @@ try {
                 'has_contact' => $contact !== '',
                 'has_shooting_type' => $shootingType !== '',
                 'has_message' => $message !== '',
-                'has_privacy_consent' => $privacyConsent,
                 'has_valid_recipient' => $formEmail !== null && filter_var((string) $formEmail, FILTER_VALIDATE_EMAIL) !== false,
                 'has_invalid_package_selection' => $invalidPackageSelection,
             ]);
         }
         $redirectStatus = $invalidPackageSelection
             ? 'invalid-package'
-            : ($contactMailSent ? '1' : ($contactSaved ? 'saved' : (($name && $contact && $shootingType && $message && $privacyConsent) ? 'error' : 'invalid')));
+            : ($contactMailSent ? '1' : ($contactSaved ? 'saved' : ($formComplete ? 'error' : 'invalid')));
         $redirectQuery = ['sent' => $redirectStatus];
         if ($selectedPackage !== null) {
             $redirectQuery['balicek'] = $selectedPackage['id'];

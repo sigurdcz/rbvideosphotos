@@ -308,6 +308,7 @@ Extrakce body skriptu v `MarkupNormalizer` rozlisuje klasicky JavaScript od JSON
 - `pages` drzi bezne CMS stranky navazane na `templates`
 - `content_blocks` drzi editovatelne bloky podle `data-block="key"`
 - specialni stranky `faq`, `kontakt`, `cenik`, `sluzby`, `blog`, `nase-prace` a `hodnoceni` se renderuji pres dedikovany archetyp (ViewModel + `archetypes/<key>.phtml`), viz "Render vrstva"
+- Kontaktni formulare sdileji `partials/contact-privacy` s odkazem na `/ochrana-osobnich-udaju`. Na webech RB obsah stranky spravuje CMS (migrace 146). Pro vyrizeni zpravy se nevyzaduje samostatne zaskrtnuti. POST stale overuje CSRF, povinna pole a omezeni cetnosti.
 - specialni verejne stranky musi porad cist obsah z DB tabulek (`service_items`, `faq_items`, `contact_info`, `blog_posts`, `portfolio_entries`, `reviews`) a nesmi doplnovat obsahova data ze sablon
 - vysledny archetype/fragment obsah dal prochazi `PageComposer` (mody live/publish) a aktivni tema vzdy dostane stejny layout, navigaci, footer a theme assety jako ostatni verejne stranky
 

@@ -209,9 +209,9 @@ function register_golden_bash_theme_tests(callable $test, callable $assert): voi
         $assert(str_contains($js, "packageInput.name = 'selected_package_id'") && !str_contains($js, 'selected_package_price') && str_contains($css, '.gb-selected-package__value'), 'Selected packages must appear in a styled contact summary while submitting only their identifier.');
         $assert(str_contains($frontController, "\$_POST['selected_package_id']") && str_contains($frontController, 'CenikPageData::contactSelection') && !str_contains($frontController, "\$_POST['selected_package']"), 'Contact delivery must resolve the submitted package identifier against the published price list.');
         $assert(str_contains($js, "document.querySelector('#nase-prace')") && str_contains($js, "document.querySelector('#cenik')"), 'Golden Bash does not compose DB-owned homepage sections.');
-        $assert(str_contains($normalizer, 'Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0')
-            && str_contains($normalizer, 'icon_names=assignment,call,check_circle,description,event,event_available,expand_more,location_on,mail,photo_camera,play_circle,receipt_long,schedule,sell,verified_user,warning')
+        $assert(str_contains($normalizer, '/assets/fonts/material-symbols.css')
             && str_contains($normalizer, "str_contains(\$html, 'material-symbols-outlined')")
+            && !str_contains($layout, 'material-symbols.css')
             && !str_contains($layout, 'Material+Symbols'), 'The bounded Material Symbols subset must be requested per page and only where the icons are used, never as a render-blocking link in every layout.');
         $assert(str_contains($js, "icon.className = 'gb-service-icon'"), 'Golden Bash must preserve the stable service icon hook.');
         foreach (['Fotoaparát a videokamera', 'Filmový klip', 'Zásnubní prsten', 'Oslava', 'Firemní natáčení', 'Dron'] as $serviceIcon) {

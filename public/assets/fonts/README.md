@@ -1,5 +1,7 @@
 # Brand fonts
 
+Veřejné šablony načítají fonty z `/assets/fonts/`. Material Symbols Outlined používá podmnožinu ikon webu z [Google Fonts](https://developers.google.com/fonts/docs/material_symbols) a licenci `Apache-2.0-material-symbols.txt`. Ostatní doplněné řezy jsou z repozitáře [Google Fonts](https://github.com/google/fonts/tree/main/ofl), převedené z TTF na WOFF2 pomocí FontTools. Přiložené licence OFL jsou pojmenované podle rodin. Při změně binárního souboru zvyšte verzi v jeho názvu i v CSS kvůli dlouhodobé cache.
+
 Cormorant Garamond italic v4.001 je skutečný statický řez Regular 400, odvozený z oficiálního proměnného fontu. Staré italic soubory měly interně Light outlines, přestože CSS deklarovalo 400. Nový soubor obsahuje celou Unicode mapu (979 znaků), takže české a základní latinské znaky používají tentýž řez. Původní soubory se nepřepisují: hosting cache fontů je immutable.
 
 Zdroj: [Google Fonts Cormorant Garamond](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond), soubor `CormorantGaramond-Italic[wght].ttf`, revize fontu 4.001. Licence: `OFL-cormorantgaramond.txt`.

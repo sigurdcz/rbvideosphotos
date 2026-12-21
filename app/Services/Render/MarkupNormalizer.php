@@ -227,7 +227,7 @@ final class MarkupNormalizer
      * render-blocking: the print/onload swap lets the page paint first, and the noscript
      * copy keeps the icons for clients without JavaScript.
      */
-    private const ICON_FONT_HREF = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0&icon_names=assignment,call,check_circle,description,event,event_available,expand_more,location_on,mail,photo_camera,play_circle,receipt_long,schedule,sell,verified_user,warning&display=block';
+    private const ICON_FONT_HREF = '/assets/fonts/material-symbols.css';
 
     public static function injectIconFontWhenUsed(string $html): string
     {
@@ -361,7 +361,6 @@ final class MarkupNormalizer
     $html = preg_replace('~<label>([^<]*\*)</label><select name="shooting_type"~u', '<label for="kontakt-shooting-type">$1</label><select id="kontakt-shooting-type" name="shooting_type"', $html) ?? $html;
     $html = preg_replace('~<label>([^<]*)</label><input type="text" name="event_place"~u', '<label for="kontakt-event-place">$1</label><input id="kontakt-event-place" type="text" name="event_place" autocomplete="address-level2"', $html) ?? $html;
     $html = preg_replace('~<label>([^<]*)</label><textarea name="message"~u', '<label for="kontakt-message">$1</label><textarea id="kontakt-message" name="message"', $html) ?? $html;
-    $html = str_replace('<label class="kt-consent"><input type="checkbox" required>', '<label class="kt-consent" for="kontakt-consent"><input id="kontakt-consent" type="checkbox" name="privacy_consent" required>', $html);
     $html = str_replace('name="website" class="hp-honeypot" style="display:none" tabindex="-1" autocomplete="off"', 'name="website" class="hp-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true"', $html);
     return str_replace('<div class="kt-form-safe">', '<div class="kt-form-safe" id="kontakt-form-safe">', $html);
 }
