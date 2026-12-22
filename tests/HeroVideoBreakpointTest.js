@@ -11,7 +11,7 @@ const attrs = {
   'data-embed-url-mobile': 'https://player.vimeo.com/video/333',
 };
 const facade = {
-  dataset: {}, classList: {add() {}}, setAttribute() {},
+  dataset: {}, classList: {add() {}, remove() {}}, setAttribute() {}, removeAttribute() {},
   getAttribute: key => attrs[key] ?? null,
   appendChild: value => { frame = value; players++; },
   querySelector: selector => selector === 'iframe' ? frame : selector === '.theme-hero-video__play' ? {
@@ -24,10 +24,15 @@ const window = {matchMedia: query => {
   queries.push(item); return item;
 }};
 const document = {
+  addEventListener() {},
   querySelectorAll: (selector) => selector === '[data-hero-video-facade]' ? [facade] : [],
   createElement: () => ({getAttribute(name) {return this[name];}, remove() {frame = null;}}),
 };
-const context = {window, document, initHeroVideoCover: () => () => {cleaned++;}};
+const context = {
+  window, document, initHeroVideoCover: () => () => {cleaned++;},
+  videoUrl: url => url, canLoadExternalVideos: () => true,
+  videoFrame: src => ({src, getAttribute(name) {return this[name];}, remove() {frame = null;}}),
+};
 vm.createContext(context);
 vm.runInContext(source.slice(start, end), context);
 context.initHeroVideoFacades();
@@ -44,4 +49,9 @@ resize(1051); assert.equal(frame.src, attrs['data-embed-url']);
 resize(390); assert.equal(frame.src, attrs['data-embed-url-mobile']);
 assert.equal(players, 4, 'each source change creates exactly one new player');
 assert.equal(cleaned, 3, 'old metadata listeners must be cleaned on every replacement');
+resize(1200);
+delete attrs['data-embed-url-mobile'];
+resize(390);
+assert.equal(frame, null, 'mobile without a source must show the poster only');
+assert.equal(facade.dataset.videoLoaded, undefined);
 console.log('HeroVideoBreakpoint: PASS 700/701/1050/1051, resize selection, no same-tier restart, old-player cleanup');

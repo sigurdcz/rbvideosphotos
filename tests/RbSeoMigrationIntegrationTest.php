@@ -71,4 +71,15 @@ if (substr_count($html, '<h1') !== 1 || !str_contains($html, 'kameraman v Olomou
     || !str_contains($html, 'href="/kontakt?balicek=svatebni-video-jen-natoceni#kontakt-form"')) {
     throw new RuntimeException('Missing videographer content or links after CMS rendering');
 }
-echo "Migrations 148 and 149 passed twice. CMS render OK.\n";
+$db->exec("INSERT INTO templates (id,site_id,name,html_source) VALUES (10,1,'Home','<p>Co o nas rikaji</p>')");
+$db->exec("UPDATE pages SET template_id=10 WHERE id=2");
+$db->exec("UPDATE content_blocks SET content='Zachytíme váš příběh navždy. Profesionální svatební fotografie a video v Olomouci a po celé České republice.' WHERE page_id=2");
+$sql = file_get_contents(dirname(__DIR__) . '/database/migrations/150_rb_existing_homepage_copy.sql');
+for ($i = 0; $i < 2; $i++) {
+    $db->exec($sql);
+    if ($db->query('SELECT html_source FROM templates WHERE id=10')->fetchColumn() !== '<p>Co o nás říkají</p>'
+        || substr_count($db->query('SELECT content FROM content_blocks WHERE page_id=2')->fetchColumn(), '7 000 Kč') !== 1) {
+        throw new RuntimeException('Unexpected homepage label or price');
+    }
+}
+echo "Migrations 148 to 150 passed twice. CMS render OK.\n";
