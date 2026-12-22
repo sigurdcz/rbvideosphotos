@@ -3,7 +3,7 @@
 ## RB – kontrola po prosincovém SEO reportu
 
 - Po migraci 148 zkontrolovat fotografie v mobilním a desktopovém ořezu a vybrat s autory další snímky přímo do článků. U Martiny a Jaroslava potvrdit datum svatby ze zdroje, datum nahrání filmu nestačí.
-- Získat připravený text pro kameramana, potvrdit rozsah služeb a ukázky pro Olomouc a Brno. Při přesunu článku o fotografovi zachovat adresu pro službu a aktualizovat odkazy. Rodinné focení sloučit až po kontrole obsahu a ověřit 301. Určit náhrady pro čtyři nepojmenované 404.
+- Ověřit stránku kameramana po migraci 149 včetně cen, ukázek, poptávkových odkazů a sitemapy. Potvrdit rozsah služeb a ukázky pro Olomouc a Brno. Při přesunu článku o fotografovi zachovat adresu pro službu a aktualizovat odkazy. Rodinné focení sloučit až po kontrole obsahu a ověřit 301. Určit náhrady pro čtyři nepojmenované 404.
 - Ověřit profil Googlu, Firmy.cz, recenze a měření skutečných poptávek s vlastníkem. U hostingu ověřit 5xx robots.txt z 20. 12. ve 21.10, limity PageSpeed a 301 ze staré subdomény kvalitne.cz.
 - Při další úpravě ceníku navázat cenu na homepage přímo na živou cenu balíčku. Zkontrolovat zbývající alternativní popisky a náhledy obecných CMS stránek.
 

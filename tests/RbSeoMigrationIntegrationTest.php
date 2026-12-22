@@ -10,7 +10,7 @@ $db = new PDO('mysql:host=127.0.0.1;dbname=test;charset=utf8mb4', $_ENV['DB_USER
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 ]);
 $schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-foreach (['sites', 'media', 'pages', 'content_blocks', 'blog_posts', 'portfolio_entries'] as $table) {
+foreach (['sites', 'media', 'pages', 'content_blocks', 'blog_posts', 'portfolio_entries', 'templates', 'seo_settings'] as $table) {
     if (!preg_match("~CREATE TABLE IF NOT EXISTS `$table` (.*?)[)] ENGINE=~s", $schema, $match)) {
         throw new RuntimeException("Missing schema for $table");
     }
@@ -51,4 +51,24 @@ for ($i = 0; $i < 2; $i++) {
     if (substr_count($article, '/svatba-pavlina') !== 1 || substr_count($article, '/cenik') !== 1
         || substr_count($film, '/svatba-hospudka') !== 1) throw new RuntimeException('Incorrect links');
 }
-echo "Migration 148 passed twice.\n";
+$sql = file_get_contents(dirname(__DIR__) . '/database/migrations/149_rb_wedding_videographer.sql');
+for ($i = 0; $i < 2; $i++) {
+    $db->exec($sql);
+    $page = $db->query("SELECT p.id FROM pages p JOIN seo_settings seo ON seo.page_id=p.id
+        WHERE p.slug = 'svatebni-kameraman-olomouc' AND p.status='published'")->fetchAll(PDO::FETCH_COLUMN);
+    if (count($page) !== 1 || (int)$db->query('SELECT COUNT(*) FROM content_blocks WHERE page_id=' . (int)$page[0])->fetchColumn() !== 4
+        || substr_count($db->query("SELECT content FROM content_blocks WHERE page_id=1 AND block_key='body'")->fetchColumn(), '/svatebni-kameraman-olomouc') !== 1) {
+        throw new RuntimeException('Unexpected videographer page, metadata or links');
+    }
+}
+$html = (new App\Services\PageRenderer())->render(
+    $db->query('SELECT html_source FROM templates')->fetchColumn(),
+    $db->query('SELECT * FROM content_blocks WHERE page_id=' . (int)$page[0])->fetchAll(PDO::FETCH_ASSOC),
+    []
+);
+if (substr_count($html, '<h1') !== 1 || !str_contains($html, 'kameraman v Olomouci')
+    || !str_contains($html, 'href="/svatba-nikola-a-jirka-kankovsti"')
+    || !str_contains($html, 'href="/kontakt?balicek=svatebni-video-jen-natoceni#kontakt-form"')) {
+    throw new RuntimeException('Missing videographer content or links after CMS rendering');
+}
+echo "Migrations 148 and 149 passed twice. CMS render OK.\n";
