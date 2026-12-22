@@ -82,4 +82,16 @@ for ($i = 0; $i < 2; $i++) {
         throw new RuntimeException('Unexpected homepage label or price');
     }
 }
-echo "Migrations 148 to 150 passed twice. CMS render OK.\n";
+$photo = '/media/2026/10/img_6ad2c5cda46901.85183988.webp';
+$db->exec("UPDATE media SET storage_path='storage$photo'");
+$db->exec("UPDATE sites SET default_hero_poster_url='/media/img_6ad2c5d2095bd1.48576254.png'");
+$db->exec("UPDATE content_blocks SET content='/media/img_6ad2c5d2095bd1.48576254.png' WHERE block_key='hero_bg'");
+$sql = file_get_contents(dirname(__DIR__) . '/database/migrations/151_rb_verified_service_backgrounds.sql');
+for ($i = 0; $i < 2; $i++) {
+    $db->exec($sql);
+    if ($db->query('SELECT default_hero_poster_url FROM sites')->fetchColumn() !== $photo
+        || $db->query("SELECT content FROM content_blocks WHERE block_key='hero_bg'")->fetchColumn() !== $photo) {
+        throw new RuntimeException('Unexpected service background or homepage poster');
+    }
+}
+echo "Migrations 148 to 151 passed twice. CMS render OK.\n";
