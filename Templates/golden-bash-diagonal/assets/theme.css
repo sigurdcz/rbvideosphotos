@@ -524,6 +524,8 @@ body.theme-golden-bash[data-cms-page-key="cenik"] .cenik-cta{padding:64px 0!impo
 .gb-article-body .bp-content img{width:100%;height:auto;margin:28px 0}
 .gb-article-body .bg-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:980px;margin:58px auto 0}
 .gb-article-body .bg-item{height:190px;padding:0;overflow:hidden;border:0;background:#eee}.gb-article-body .bg-item img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.gb-article-body .bp-content .gb-story-photo{display:block;width:100%;height:auto;margin:2rem auto;cursor:zoom-in;background:transparent}
+.gb-article-body .bp-content .gb-story-photo img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;object-position:center;margin:0}
 .gb-article-body .bp-back{max-width:980px;margin:42px auto 0}.gb-article-body .bp-back a{color:#9a620f;font-size:12px;font-weight:700;letter-spacing:.11em;text-decoration:none;text-transform:uppercase}
 .gb-article-body:has(.bp-content:empty){padding:54px 0!important}.gb-article-body:has(.bp-content:empty)>.container{min-height:0!important}.gb-article-body .bp-content:empty{display:none}
 
@@ -1119,6 +1121,28 @@ body.theme-golden-bash .gb-service-detail-cta .gb-button{display:inline-flex!imp
 body.theme-golden-bash .svc-detail{max-width:980px!important;padding-top:74px!important;padding-bottom:78px!important;color:#655a51!important;font-family:Montserrat,sans-serif!important}
 body.theme-golden-bash .svc-detail h2{color:#211a16!important;font:500 34px/1.08 "Cormorant Garamond",serif!important}
 body.theme-golden-bash .svc-detail__img{display:block;width:100%;height:auto;margin:0 auto 2rem}
+/* Keep the subject out from under the headline on photography service pages. */
+body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo{
+  flex-direction:column;min-height:0!important;background:#fffdf9!important
+}
+body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo::after{content:none}
+body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo>.hero-bg{
+  position:relative!important;order:2;height:auto!important;aspect-ratio:3/2;object-position:center 40%!important
+}
+body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo>.container{padding:36px 24px!important}
+body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo .svc-actions{flex-wrap:wrap}
+@media(min-width:960px){
+  body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo{
+    flex-direction:row;min-height:clamp(480px,39vw,680px)!important
+  }
+  body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo>.hero-bg{
+    position:absolute!important;left:auto!important;width:48%!important;height:100%!important
+  }
+  body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo>.container{
+    margin:0!important;width:52%!important;padding:48px 4vw 48px max(4vw,calc((100vw - 1180px)/2))!important
+  }
+  body.theme-golden-bash .gb-service-detail-hero.svc-hero--photo h1{font-size:clamp(54px,5vw,80px)!important}
+}
 body.theme-golden-bash .gb-main :is(p,li) a[href]:not([class]){
   color:inherit;text-decoration:underline!important;text-decoration-thickness:.09em;text-underline-offset:.2em
 }

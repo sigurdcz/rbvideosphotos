@@ -2,6 +2,10 @@
 
 ## Veřejné náhledy a staré adresy RB
 
+Migrace 153–155 přesouvají článek o svatebním focení na `/jak-probiha-svatebni-foceni-v-olomouci` se zachováním ID a galerie. Původní adresu přebírá stránka služby. Článek o rodinném focení zůstává jako koncept, jeho URL obsluhuje 301 z tabulky `redirects`. Služby s blokem `service_package_id` čtou cenu z ceníku. Odkaz na svatební reportáž u balíčku se zobrazuje jen pro kombinaci foto a video.
+
+Golden Bash Diagonal vkládá dvě fotografie z galerie mezi oddíly jednoduchého článku. Složitější obsah nebo jiný počet fotek ponechává galerii pod článkem. Zvětšení používá stejné ovládání v obou případech. Po produkčním přenosu ověřuje workflow dostupnost robots.txt a adresu sitemapy.
+
 Detail článku a portfolia používá pro sdílení vlastní úvodní fotografii před výchozím obrázkem webu. Ruční nastavení stránky má přednost. Živou i exportovanou stránku 404 sestavuje `PublishService::render404`. Oba soubory `.htaccess` řeší u RB i varianty s koncovým lomítkem pro `/home`, `/zivotopis`, `/spoluprace` a `/reference`. Kontroluje je `bin/seo-smoke.php --rb` společně s robots.txt.
 
 Migrace 148 vybírá fotky služeb z jejich bloků v konkrétní instalaci. Po migraci ověřte rozměry plakátu, čtyři služby, cenu na homepage proti ceníku a obousměrné odkazy 12 dvojic článků a filmů. Cena je kopie při migraci, při změně balíčku aktualizujte také úvod. Znovu publikujte statické výstupy.
@@ -1071,6 +1075,11 @@ znamena stred 50 %. Migrace 133 pridava obe vodorovne hodnoty. `ArticleVisual`
 sjednocuje tento kontrakt pro detail, vypisy, homepage a staticky portfolio
 export. Admin posuvniky meni obe osy v zivych nahledech pro desktop, tablet
 a mobil. Vycentrovani resetuje obe osy zvoleneho obrazku.
+
+`portfolio_entries.is_intro_article` zvyraznuje odkaz na uvodni clanek ve
+vypisu portfolia a jeho samostatnou kartu na homepage. Zvyrazneny videozaznam
+se soucasne zobrazuje ve videogalerii a prehravac i video metadata v detailu
+zustavaji aktivni podle pripojenych videi (live i staticky export).
 
 ### Session prepinac inline editace (2026-11-18)
 

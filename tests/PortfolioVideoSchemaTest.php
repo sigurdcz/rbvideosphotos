@@ -74,13 +74,13 @@ function register_portfolio_video_schema_tests(callable $test, callable $assert)
         $assert(!array_key_exists('uploadDate', $data));
     });
 
-    $test('introductory portfolio articles keep the source video out of public video metadata', static function () use ($assert): void {
+    $test('introductory portfolio articles expose metadata for their displayed film', static function () use ($assert): void {
         $schema = \App\Services\PortfolioVideoSchema::build(
             ['domain' => 'https://example.test'],
             ['is_intro_article' => 1, 'video_url' => 'https://www.youtube.com/watch?v=E29Cz-B2UdA'],
             'https://example.test/example'
         );
-        $assert($schema === []);
+        $assert($schema['embedUrl'] === 'https://www.youtube.com/embed/E29Cz-B2UdA');
     });
 
     $test('standalone export contains usable video metadata for its displayed first video', static function () use ($assert): void {
@@ -96,6 +96,7 @@ function register_portfolio_video_schema_tests(callable $test, callable $assert)
         try {
             (new \App\Services\PortfolioPublishService())->publishEntry([
                 'id' => 0, 'slug' => $slug, 'title' => 'Svatební video',
+                'is_intro_article' => 1,
                 'video_url' => 'https://youtu.be/DBWKJ46eM4c',
                 'published_at' => '2023-10-14T12:00:00+02:00',
             ], $repo, ['name' => 'Test', 'domain' => 'https://example.test']);

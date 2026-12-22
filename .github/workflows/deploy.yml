@@ -94,3 +94,8 @@ jobs:
             **/storage/.backup-restore.*
             **/storage/active-theme-key.txt
             **/public/assets/generated/**
+
+      - name: Verify public robots.txt after deployment
+        run: |
+          curl --fail --silent --show-error --max-time 25 https://rbvideosphotos.cz/robots.txt |
+            grep -Ei '^Sitemap:[[:space:]]+https://rbvideosphotos[.]cz/sitemap[.]xml[[:space:]]*$'

@@ -2,10 +2,11 @@
 
 ## RB – kontrola po prosincovém SEO reportu
 
-- Po migraci 148 zkontrolovat fotografie v mobilním a desktopovém ořezu a vybrat s autory další snímky přímo do článků. U Martiny a Jaroslava potvrdit datum svatby ze zdroje, datum nahrání filmu nestačí.
-- Ověřit stránku kameramana po migraci 149 včetně cen, ukázek, poptávkových odkazů a sitemapy. Potvrdit rozsah služeb a ukázky pro Olomouc a Brno. Při přesunu článku o fotografovi zachovat adresu pro službu a aktualizovat odkazy. Rodinné focení sloučit až po kontrole obsahu a ověřit 301. Určit náhrady pro čtyři nepojmenované 404.
-- Ověřit profil Googlu, Firmy.cz, recenze a měření skutečných poptávek s vlastníkem. U hostingu ověřit 5xx robots.txt z 20. 12. ve 21.10, limity PageSpeed a 301 ze staré subdomény kvalitne.cz.
-- Při další úpravě ceníku navázat cenu na homepage přímo na živou cenu balíčku. Zkontrolovat zbývající alternativní popisky a náhledy obecných CMS stránek.
+- Ke každé ze 12 reportáží jsou v podkladech dva snímky. Další přidávat jen po ověření příslušnosti ke svatbě a souhlasu s publikací. U Martiny a Jaroslava potvrdit skutečné datum před jeho vrácením do textu. Článek uvádí 2. září, složka fotek 2. srpna 2025.
+- V exportu GSC z 22. 12. jsou tři odstraněné adresy s 9 + 7 + 1 zobrazeními. Villa Grande, maturitní večírek a Stanislav a Martina odpovídají vyřazeným filmům v VIDEO-GALLERY-2026-10-17.md. Čtvrté vyřazené video je zimní editorial. Bez odpovídajícího nástupce zachovat 404.
+- Ověřit profil Googlu, Firmy.cz, recenze a skutečné poptávky s vlastníkem. U hostingu ověřit 5xx robots.txt z 20. 12. ve 21.10 a limity PageSpeed. Stará subdoména kvalitne.cz vrací na HTTPS 301.
+- Před zveřejněním sezonní nabídky potvrdit vánoční termíny a cenu. Novorozence, nemovitosti a dokladové fotografie nabízet až po potvrzení. Pro Brno přidat ověřené místní ukázky, až budou k dispozici.
+- Při změnách balíčků zkontrolovat částky v titulku ceníku, úvodu homepage a stránce kameramana. Vyhodnotit prokliky a poptávky po nasazení.
 
 ## Mobilni galerie a hero hover — 2026-10-29, opraveno lokalne, ceka staging QA
 

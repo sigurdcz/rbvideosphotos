@@ -34,7 +34,9 @@ final class PortfolioListingData
         foreach ($repo->allPublished($siteId) as $entry) {
             if (!empty($entry['is_intro_article'])) {
                 $introArticle ??= ['slug' => (string) $entry['slug'], 'title' => (string) $entry['title']];
-                continue;
+                if (($entry['content_type'] ?? '') !== 'video' || empty($entry['video_url'])) {
+                    continue;
+                }
             }
             $photos = $repo->getMedia((int)$entry['id']);
             $hasVideo = !empty($entry['video_url']);
