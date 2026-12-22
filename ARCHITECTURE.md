@@ -1076,6 +1076,11 @@ sjednocuje tento kontrakt pro detail, vypisy, homepage a staticky portfolio
 export. Admin posuvniky meni obe osy v zivych nahledech pro desktop, tablet
 a mobil. Vycentrovani resetuje obe osy zvoleneho obrazku.
 
+`portfolio_entries.is_intro_article` zvyraznuje odkaz na uvodni clanek ve
+vypisu portfolia a jeho samostatnou kartu na homepage. Zvyrazneny videozaznam
+se soucasne zobrazuje ve videogalerii a prehravac i video metadata v detailu
+zustavaji aktivni podle pripojenych videi (live i staticky export).
+
 ### Session prepinac inline editace (2026-11-18)
 
 Prihlaseni admina a inline edit mode jsou oddelene stavy. `Auth` uklada

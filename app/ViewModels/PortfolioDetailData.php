@@ -55,9 +55,7 @@ final class PortfolioDetailData
 
         // Every video of the entry, in admin order. `video_embed_url` stays the first
         // one, so an entry with a single video renders exactly as it did before.
-        $videos = empty($entry['is_intro_article'])
-            ? $repo->getVideos((int)($entry['id'] ?? 0))
-            : [];
+        $videos = $repo->getVideos((int)($entry['id'] ?? 0));
         $embedUrl = (string)($videos[0]['embed_url'] ?? '');
         $entry['video_url'] = $videos[0]['url'] ?? '';
         $visual = PortfolioVisual::forEntry($entry, $mediaItems[0] ?? null);

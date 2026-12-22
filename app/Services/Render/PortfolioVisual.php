@@ -14,7 +14,7 @@ final class PortfolioVisual
     {
         $thumbnail = ArticleVisual::media($entry, 'thumbnail');
         $hero = ArticleVisual::media($entry, 'hero');
-        $isFilm = empty($entry['is_intro_article']) && !empty($entry['video_url']);
+        $isFilm = !empty($entry['video_url']);
         $providerPoster = $isFilm ? ExternalVideoThumbnail::localUrl((string)$entry['video_url']) : '';
         $graphic = $isFilm ? ($providerPoster ?: self::VIDEO_PLACEHOLDER) : '';
 
