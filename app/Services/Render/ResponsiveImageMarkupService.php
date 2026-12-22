@@ -74,6 +74,9 @@ final class ResponsiveImageMarkupService
                             : ($responsiveProfile === 'homepage-card'
                                 ? '(max-width: 700px) calc(100vw - 36px), (max-width: 1050px) calc((100vw - 64px) / 2), 20vw'
                                 : '(max-width: 720px) 100vw, 50vw')));
+                    if ($responsiveProfile === 'article-photo') {
+                        $sizes = '(max-width: 860px) calc(100vw - 40px), 820px';
+                    }
                     $attrs .= ' srcset="' . implode(', ', $parts) . '" sizes="' . $sizes . '"';
 
                     if ($formats === ['small', 'medium']) {

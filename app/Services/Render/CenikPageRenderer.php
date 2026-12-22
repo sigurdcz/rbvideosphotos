@@ -46,7 +46,8 @@ final class CenikPageRenderer
             $offer = ViewFactory::forTheme($themeKey)->render('partials/service-package-offer', [
                 'package' => $package,
                 'contactUrl' => $contactUrl,
-                'introArticle' => (new PortfolioRepository())->firstPublishedIntroArticle($siteId),
+                'introArticle' => $id === \App\Domain\PricingPackageCatalog::PHOTO_VIDEO_COMPLETE
+                    ? (new PortfolioRepository())->firstPublishedIntroArticle($siteId) : null,
             ]);
         }
         $updated = preg_replace_callback(

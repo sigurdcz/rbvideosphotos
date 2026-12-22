@@ -1,6 +1,12 @@
 <?php
 /** @var array $post */
 /** @var array $gallery */
+// Split only flat articles, at complete section boundaries. Keep nested HTML intact.
+$sections = [];
+if (count($gallery) === 2 && !preg_match('~<(?:div|section|article|figure|img|table|blockquote|ul|ol|details)\b~i', $post['content'])) {
+    $sections = preg_split('~(?=<h2\b)~i', $post['content']);
+}
+$inline = count($sections) >= 3 && trim($sections[0]) !== '';
 ?>
 <article class="gb-article">
   <header class="bp-hero gb-article-hero"<?php if ($post['image_url'] !== ''): ?> style="--gb-article-image:url('<?= $this->e($post['image_url']) ?>');--gb-article-position-x:<?= (int)($post['hero_focus_x'] ?? 50) ?>%;--gb-article-position-y:<?= (int)$post['hero_focus_y'] ?>%"<?php endif; ?>>
@@ -14,8 +20,19 @@
   </header>
   <section class="bp-content-wrap gb-article-body">
     <div class="container">
-      <main class="bp-content"><?= $this->raw($post['content']) ?></main>
-      <?php if ($gallery !== []): ?><div class="bg-gallery"><?php foreach ($gallery as $idx => $g): ?><button type="button" class="bg-item" data-full="<?= $this->e($g['full']) ?>" data-idx="<?= $idx ?>" aria-label="<?= $this->e('Otevřít galerii: ' . $g['label']) ?>"><img src="<?= $this->e($g['thumb']) ?>" alt="<?= $this->e($g['alt']) ?>" loading="lazy"></button><?php endforeach; ?></div><?php endif; ?>
+      <div class="bp-content"><?php if ($inline): ?>
+        <?php $positions = [0 => 0, intdiv(count($sections), 2) => 1]; ?>
+        <?php foreach ($sections as $index => $section): ?>
+          <?= $this->raw($section) ?>
+          <?php if (isset($positions[$index])): ?>
+            <?php $g = $gallery[$positions[$index]]; ?>
+            <button type="button" class="bg-item gb-story-photo" data-full="<?= $this->e($g['full']) ?>" aria-label="<?= $this->e('Zvětšit fotografii – ' . $g['label']) ?>">
+              <img src="<?= $this->e($g['full']) ?>" alt="<?= $this->e($g['alt']) ?>" loading="lazy" data-responsive-profile="article-photo">
+            </button>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      <?php else: ?><?= $this->raw($post['content']) ?><?php endif; ?></div>
+      <?php if (!$inline && $gallery !== []): ?><div class="bg-gallery"><?php foreach ($gallery as $idx => $g): ?><button type="button" class="bg-item" data-full="<?= $this->e($g['full']) ?>" data-idx="<?= $idx ?>" aria-label="<?= $this->e('Otevřít galerii: ' . $g['label']) ?>"><img src="<?= $this->e($g['thumb']) ?>" alt="<?= $this->e($g['alt']) ?>" loading="lazy"></button><?php endforeach; ?></div><?php endif; ?>
       <div class="bp-back"><a href="/blog">← Zpět na všechny články</a></div>
     </div>
   </section>
@@ -29,4 +46,4 @@
   <img class="bp-lb-img" id="bp-lb-img" src="" alt="">
   <button type="button" class="bp-lb-next" id="bp-lb-next" aria-label="Další fotka">›</button>
 </div>
-<script>(function(){var l=document.getElementById('bp-lightbox'),i=document.getElementById('bp-lb-img'),a=Array.from(document.querySelectorAll('.bg-item')),n=0;if(!l||!a.length)return;function o(x){n=(x+a.length)%a.length;i.src=a[n].dataset.full||'';l.classList.add('active')}function c(){l.classList.remove('active');i.src=''}a.forEach(function(e,x){e.addEventListener('click',function(){o(x)})});document.getElementById('bp-lb-close').onclick=c;document.getElementById('bp-lb-prev').onclick=function(){o(n-1)};document.getElementById('bp-lb-next').onclick=function(){o(n+1)};l.addEventListener('click',function(e){if(e.target===l)c()});document.addEventListener('keydown',function(e){if(!l.classList.contains('active'))return;if(e.key==='Escape')c();if(e.key==='ArrowLeft')o(n-1);if(e.key==='ArrowRight')o(n+1)})})();</script><?php endif; ?>
+<script>(function(){var l=document.getElementById('bp-lightbox'),i=document.getElementById('bp-lb-img'),a=Array.from(document.querySelectorAll('.bg-item')),n=0;if(!l||!a.length)return;function o(x){n=(x+a.length)%a.length;i.alt=a[n].querySelector('img').alt;i.src=a[n].dataset.full||'';l.classList.add('active')}function c(){l.classList.remove('active');i.src=''}a.forEach(function(e,x){e.addEventListener('click',function(){o(x)})});document.getElementById('bp-lb-close').onclick=c;document.getElementById('bp-lb-prev').onclick=function(){o(n-1)};document.getElementById('bp-lb-next').onclick=function(){o(n+1)};l.addEventListener('click',function(e){if(e.target===l)c()});document.addEventListener('keydown',function(e){if(!l.classList.contains('active'))return;if(e.key==='Escape')c();if(e.key==='ArrowLeft')o(n-1);if(e.key==='ArrowRight')o(n+1)})})();</script><?php endif; ?>

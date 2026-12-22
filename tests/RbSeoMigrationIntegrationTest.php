@@ -10,7 +10,7 @@ $db = new PDO('mysql:host=127.0.0.1;dbname=test;charset=utf8mb4', $_ENV['DB_USER
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 ]);
 $schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
-foreach (['sites', 'media', 'pages', 'content_blocks', 'blog_posts', 'portfolio_entries', 'templates', 'seo_settings'] as $table) {
+foreach (['sites', 'media', 'pages', 'content_blocks', 'blog_posts', 'portfolio_entries', 'templates', 'seo_settings', 'redirects', 'blog_media', 'portfolio_media'] as $table) {
     if (!preg_match("~CREATE TABLE IF NOT EXISTS `$table` (.*?)[)] ENGINE=~s", $schema, $match)) {
         throw new RuntimeException("Missing schema for $table");
     }
@@ -121,4 +121,55 @@ for ($i = 0; $i < 2; $i++) {
         throw new RuntimeException('Missing guide or reviews');
     }
 }
-echo "Migrations 148 to 152 passed twice. CMS render OK.\n";
+$db->exec(<<<'SQL'
+INSERT INTO pages (id,site_id,title,slug,url_path,status) VALUES
+(20,1,'Family','rodinne-a-portretni-foceni','rodinne-a-portretni-foceni','published');
+INSERT INTO content_blocks (page_id,block_key,content) VALUES
+(20,'body','<p>Family</p>'),(3,'cenik_card_7_price','2 000 Kč');
+INSERT INTO seo_settings (page_id,meta_title) VALUES (3,'Ceník focení a svatebního videa');
+INSERT INTO blog_posts (site_id,title,slug,status,content) VALUES
+(1,'Photography','svatebni-fotograf-olomouc','published','<p>Guide</p>'),
+(1,'Family','rodinne-foceni-olomouc','published','<p>Original</p>'),
+(1,'Locations','jak-vybrat-misto-na-foceni','published','<p>Locations</p>');
+INSERT INTO portfolio_entries (site_id,title,slug,status,hero_image_id) VALUES
+(1,'Details','svatba-priprava-a-detail','published',1),
+(1,'Field','svatba-obilne-pole','published',1),
+(1,'Maternity','tehotenske-ocekavani','published',1),
+(1,'Boudoir','modelka-boudoir-interier','published',1);
+UPDATE media SET alt_text='Bešť - svatební fotografie RB Videos & Photos' WHERE id=1;
+UPDATE blog_posts SET featured_image_id=1 WHERE slug='svatba-hospudka-ve-stodole-best';
+SQL);
+for ($i = 0; $i < 2; $i++) {
+    foreach (['153_rb_photography_services','154_rb_family_and_editorial_links','155_rb_page_previews_and_photo_descriptions'] as $migration) {
+        $db->exec(file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration . '.sql'));
+    }
+    foreach ([
+        "SELECT COUNT(*) FROM pages WHERE slug='svatebni-fotograf-olomouc' AND status='published'" => 1,
+        "SELECT COUNT(*) FROM blog_posts WHERE slug='jak-probiha-svatebni-foceni-v-olomouci' AND content LIKE '%Guide%'" => 1,
+        "SELECT COUNT(*) FROM blog_posts WHERE slug='rodinne-foceni-olomouc' AND status='draft' AND content LIKE '%Original%'" => 1,
+        "SELECT COUNT(*) FROM redirects WHERE from_path='/rodinne-foceni-olomouc' AND status_code=301 AND to_path='/rodinne-a-portretni-foceni'" => 1,
+        "SELECT COUNT(*) FROM content_blocks WHERE block_key='service_package_id' AND content='portret-rodina'" => 2,
+        "SELECT COUNT(*) FROM seo_settings WHERE meta_title LIKE '%2 000 Kč%'" => 1,
+        "SELECT COUNT(*) FROM media WHERE alt_text LIKE '%hostině%'" => 1,
+        "SELECT COUNT(*) FROM pages p JOIN seo_settings seo ON seo.page_id=p.id WHERE p.slug IN ('svatebni-fotograf-olomouc','tehotenske-foceni-olomouc','boudoir-foceni-olomouc') AND seo.og_image_id=1" => 3,
+    ] as $query => $expected) {
+        if ((int)$db->query($query)->fetchColumn() !== $expected) throw new RuntimeException($query);
+    }
+}
+$view = App\View\ViewFactory::forTheme('golden-bash-diagonal');
+$data = [
+    'post' => ['title' => 'Wedding', 'date' => '', 'author' => '', 'excerpt' => '', 'image_url' => '',
+        'content' => '<p>Intro</p><h2>First</h2><p>Story</p><h2>Second</h2><p>End</p>'],
+    'gallery' => array_map(static fn($n) => ['full' => "/media/$n.webp", 'thumb' => "/media/t$n.webp",
+        'alt' => "Photo $n", 'label' => "Photo $n"], [1,2]),
+];
+$article = $view->render('archetypes/blog-detail', $data);
+if (substr_count($article, 'class="bg-item gb-story-photo"') !== 2
+    || !preg_match('~Intro.*1.webp.*First.*2.webp.*Second~s', $article)) {
+    throw new RuntimeException('Unexpected article photo positions');
+}
+$data['post']['content'] = '<section>' . $data['post']['content'] . '</section>';
+if (!str_contains($view->render('archetypes/blog-detail', $data), 'class="bg-gallery"')) {
+    throw new RuntimeException('Nested article content must stay intact');
+}
+echo "Migrations 148 to 155 passed twice. CMS render OK.\n";
