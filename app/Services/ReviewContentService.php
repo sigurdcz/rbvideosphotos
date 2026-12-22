@@ -77,7 +77,7 @@ class ReviewContentService
 
 <section class="section section--dark hp-reviews-demo" id="hodnoceni">
   <div class="container">
-    <p class="section-label">Co o nas rikaji</p>
+    <p class="section-label">Co o nás říkají</p>
     <h2 data-block="reviews_title" class="section-title">Hodnocení klientů</h2>
     <p data-block="reviews_intro" class="section-intro">Vybrane reference klientu, kterym jsme dodali foto nebo video.</p>
     <div data-block="reviews_demo"><!-- Recenze --></div>

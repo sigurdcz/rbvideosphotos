@@ -419,12 +419,7 @@ final class GoldenMasterRunner
                 $handled = tryServePortfolioPage($uri, true);
             }
             if (!$handled) {
-                $notFoundFile = dirname(__DIR__) . '/storage/published/404.html';
-                if (is_file($notFoundFile)) {
-                    readfile($notFoundFile);
-                } else {
-                    echo '<!DOCTYPE html><html><body><h1>404 Stranka nenalezena</h1></body></html>';
-                }
+                echo PublishService::render404((new SiteRepository())->findFirst() ?? []);
             }
 
             return (string) ob_get_clean();

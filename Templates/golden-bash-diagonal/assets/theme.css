@@ -1118,7 +1118,11 @@ body.theme-golden-bash .gb-service-detail-hero .gb-button,
 body.theme-golden-bash .gb-service-detail-cta .gb-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:210px!important;min-height:52px!important;padding:0 28px!important;border:1px solid transparent!important;border-radius:4px!important;background:linear-gradient(#fffdf9,#fbf6ee) padding-box,linear-gradient(108deg,#8b5b18 0%,#ead59b 27%,#a36b18 50%,#f2dfab 72%,#84530f 100%) border-box!important;color:#694713!important;font:700 10px/1 Montserrat,sans-serif!important;letter-spacing:.14em!important;text-decoration:none!important;text-transform:uppercase!important}
 body.theme-golden-bash .svc-detail{max-width:980px!important;padding-top:74px!important;padding-bottom:78px!important;color:#655a51!important;font-family:Montserrat,sans-serif!important}
 body.theme-golden-bash .svc-detail h2{color:#211a16!important;font:500 34px/1.08 "Cormorant Garamond",serif!important}
-body.theme-golden-bash .svc-detail__img{display:none!important}
+body.theme-golden-bash .svc-detail__img{display:block;width:100%;height:auto;margin:0 auto 2rem}
+body.theme-golden-bash .gb-main :is(p,li) a[href]:not([class]){
+  color:inherit;text-decoration:underline!important;text-decoration-thickness:.09em;text-underline-offset:.2em
+}
+body.theme-golden-bash .gb-main :is(p,li) a[href]:not([class]):hover{color:#946427}
 body.theme-golden-bash .gb-service-detail-cta{padding:76px 24px!important;background:linear-gradient(135deg,#fffdf9 0%,#fbf4e9 100%)!important;color:#211a16!important}
 body.theme-golden-bash .gb-service-detail-cta h2{color:#211a16!important;font:500 clamp(44px,4.6vw,68px)/.94 "Cormorant Garamond",serif!important}
 body.theme-golden-bash .gb-service-detail-cta p{color:#75685d!important;font:400 13px/1.75 Montserrat,sans-serif!important}

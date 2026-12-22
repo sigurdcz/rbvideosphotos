@@ -208,6 +208,9 @@
     packageInput.name = 'selected_package_id';
     packageInput.value = selectedPackage.id;
     field.append(packageInput);
+    var shootingType = form.querySelector('select[name="shooting_type"]');
+    if (shootingType && selectedPackage.id === 'portret-rodina') shootingType.value = 'rodinne';
+    if (shootingType && selectedPackage.id === 'atelier') shootingType.value = 'jine';
 
     var grid = form.querySelector('.kt-form-grid');
     var message = form.querySelector('textarea[name="message"]');
@@ -308,10 +311,6 @@
       serviceDetailHero.classList.add('gb-service-detail-hero');
       if (serviceLeadImage) {
         serviceDetailHero.insertBefore(serviceLeadImage, serviceDetailHero.firstChild);
-        var duplicateServiceImage = document.querySelector('.svc-detail__img');
-        if (duplicateServiceImage && duplicateServiceImage.src === serviceLeadImage.src) {
-          duplicateServiceImage.remove();
-        }
       }
       serviceDetailHero.querySelectorAll('.btn, .btn-primary, .btn-secondary').forEach(function (button) {
         button.classList.add('gb-button');
@@ -513,6 +512,7 @@
         image.removeAttribute('srcset');
         image.removeAttribute('sizes');
         image.src = candidate.src;
+        image.alt = data.title;
         image.style.objectPosition = data.imagePosition;
         image.hidden = false;
         reveal(image, [{ opacity: .46 }, { opacity: 1 }], 180);
