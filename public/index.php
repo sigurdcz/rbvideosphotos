@@ -2448,7 +2448,10 @@ HTML;
             'description' => $detailData['entry']['meta_description'],
             'path' => '/' . $slug,
             'canonical' => '/' . $slug,
-            'og_image' => $detailData['entry']['hero_image'],
+            'og_image' => $detailData['entry']['hero_image'] ?: (
+                $detailData['entry']['video_poster'] !== \App\Services\Render\PortfolioVisual::VIDEO_PLACEHOLDER
+                    ? $detailData['entry']['video_poster'] : ''
+            ),
             'json_ld' => [renderPortfolioVideoJsonLd(
                 $site,
                 $schemaEntry,
