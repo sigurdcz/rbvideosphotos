@@ -13,6 +13,12 @@ RewriteRule ^storage/backups(?:/|$) - [F,NC,L]
 # Legacy RB portfolio URL, already pointing to the canonical host.
 RewriteCond %{HTTP_HOST} ^(?:www\.)?((?:staging\.)?rbvideosphotos\.cz)$ [NC]
 RewriteRule ^reference/?$ https://%1/nase-prace [R=301,L,NE]
+RewriteCond %{HTTP_HOST} ^(?:www\.)?((?:staging\.)?rbvideosphotos\.cz)$ [NC]
+RewriteRule ^home/?$ https://%1/ [R=301,L,NE]
+RewriteCond %{HTTP_HOST} ^(?:www\.)?((?:staging\.)?rbvideosphotos\.cz)$ [NC]
+RewriteRule ^zivotopis/?$ https://%1/o-nas [R=301,L,NE]
+RewriteCond %{HTTP_HOST} ^(?:www\.)?((?:staging\.)?rbvideosphotos\.cz)$ [NC]
+RewriteRule ^spoluprace/?$ https://%1/sluzby [R=301,L,NE]
 
 # ==========================================================
 # SEO REDIRECT: HTTP/WWW -> HTTPS NON-WWW

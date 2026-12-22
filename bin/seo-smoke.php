@@ -47,8 +47,9 @@ if ($rb) {
         ? [$baseUrl, 'https://www.rbvideosphotos.cz']
         : [$baseUrl];
     foreach ($legacyOrigins as $origin) {
-        foreach (['/reference', '/reference/'] as $path) {
-            $permanentRedirects[$origin . $path] = $baseUrl . '/nase-prace';
+        foreach (['/reference' => '/nase-prace', '/home' => '/', '/zivotopis' => '/o-nas', '/spoluprace' => '/sluzby'] as $path => $target) {
+            $permanentRedirects[$origin . $path] = $baseUrl . $target;
+            $permanentRedirects[$origin . $path . '/'] = $baseUrl . $target;
         }
     }
 }

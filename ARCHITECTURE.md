@@ -1,5 +1,11 @@
 # Architektura SEO Mini CMS
 
+## Veřejné náhledy a staré adresy RB
+
+Detail článku a portfolia používá pro sdílení vlastní úvodní fotografii před výchozím obrázkem webu. Ruční nastavení stránky má přednost. Živou i exportovanou stránku 404 sestavuje `PublishService::render404`. Oba soubory `.htaccess` řeší u RB i varianty s koncovým lomítkem pro `/home`, `/zivotopis`, `/spoluprace` a `/reference`. Kontroluje je `bin/seo-smoke.php --rb` společně s robots.txt.
+
+Migrace 148 vybírá fotky služeb z jejich bloků v konkrétní instalaci. Po migraci ověřte rozměry plakátu, čtyři služby, cenu na homepage proti ceníku a obousměrné odkazy 12 dvojic článků a filmů. Cena je kopie při migraci, při změně balíčku aktualizujte také úvod. Znovu publikujte statické výstupy.
+
 Tento dokument popisuje aktualni technicky stav projektu a deli odpovednosti mezi hlavni systemove casti. Pro setup a onboarding pouzij `README.md`. Pro API kontrakty pouzij `API.md`. Pro obsluhu GTM administrace pouzij `GTM_ADMIN.md`.
 
 ## Zamer projektu

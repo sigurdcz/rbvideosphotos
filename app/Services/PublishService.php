@@ -449,17 +449,21 @@ class PublishService implements PublishPageChrome
 
     public function generate404(array $site): void
     {
-        $name   = htmlspecialchars($site['name'] ?? 'RB Videos & Photos', ENT_QUOTES);
-        $domain = rtrim($site['domain'] ?? '', '/');
         $stamp  = '<!-- cms: ' . Version::APP . ' published: ' . date('Y-m-d H:i:s') . " -->\n";
+        file_put_contents($this->publishedDir . '/404.html', $stamp . self::render404($site));
+    }
 
+    public static function render404(array $site): string
+    {
+        $name = htmlspecialchars($site['name'] ?? '', ENT_QUOTES);
+        $year = date('Y');
         $html = <<<HTML
 <!DOCTYPE html>
 <html lang="cs">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 &#8212; St&#225;nka nenalezena | {$name}</title>
+  <title>404 &#8212; Str&#225;nka nenalezena | {$name}</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -484,6 +488,13 @@ a{color:#c4963c;text-decoration:none}
 .btn-h--outline{background:transparent;color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.35);margin-left:12px}
 .btn-h--outline:hover{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.6)}
 .footer{background:#111;color:rgba(255,255,255,.3);padding:24px;text-align:center;font-size:12px}
+.hero-404,body,.nav,.footer{background:#faf7f1;color:#322b25}
+.brand,.nav-links a,.hero-404 h1,.hero-404 p,.btn-h--outline{color:#322b25}
+.nav{border-bottom:1px solid #ded5c8}
+.err-num,.nav-links a:hover,.btn-h--outline:hover{color:#805416}
+.nav-cta,.btn-h--gold,.btn-h--gold:hover{background:#805416!important;border-color:#805416}
+.btn-h--outline,.btn-h--outline:hover{border-color:#805416}
+@media(max-width:720px){.nav-links a:not(.nav-cta){display:none}}
 @media(max-width:480px){.btn-h--outline{margin-left:0;margin-top:10px}}
   </style>
 </head>
@@ -492,10 +503,10 @@ a{color:#c4963c;text-decoration:none}
   <div class="container nav-inner">
     <a href="/" class="brand">{$name}</a>
     <div class="nav-links">
-      <a href="/#sluzby">Slu&#382;by</a>
-      <a href="/#videa">Videa</a>
-      <a href="/#reference">Reference</a>
-      <a href="/#kontakt" class="nav-cta">Kontakt</a>
+      <a href="/sluzby">Slu&#382;by</a>
+      <a href="/nase-prace#videogalerie">Videa</a>
+      <a href="/hodnoceni">Reference</a>
+      <a href="/kontakt" class="nav-cta">Kontakt</a>
     </div>
   </div>
 </nav>
@@ -503,20 +514,20 @@ a{color:#c4963c;text-decoration:none}
   <div>
     <span class="err-num">404</span>
     <span class="err-line"></span>
-    <h1>St&#225;nka nenalezena</h1>
+    <h1>Str&#225;nka nenalezena</h1>
     <p>Tato str&#225;nka neexistuje nebo byla p&#345;esunuta. Zkuste to od za&#269;&#225;tku.</p>
     <a href="/" class="btn-h btn-h--gold">&#8592; Zp&#283;t na &#250;vodn&#237; str&#225;nku</a>
     <a href="javascript:history.back()" class="btn-h btn-h--outline">&#8592; P&#345;edchoz&#237; str&#225;nka</a>
   </div>
 </div>
 <footer class="footer">
-  <p>&copy; 2025 {$name}</p>
+  <p>&copy; {$year} {$name}</p>
 </footer>
 </body>
 </html>
 HTML;
 
-        file_put_contents($this->publishedDir . '/404.html', $stamp . \App\Services\Render\MarkupNormalizer::injectLightOnlyColorScheme($html));
+        return \App\Services\Render\MarkupNormalizer::injectLightOnlyColorScheme($html);
     }
 
     private function resolveFilePath(string $urlPath): string

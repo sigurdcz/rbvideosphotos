@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+App\Core\Env::load(dirname(__DIR__) . '/.env');
+if ($_ENV['DB_HOST'] !== '127.0.0.1' || $_ENV['DB_NAME'] !== 'test') {
+    throw new RuntimeException('Requires local test database.');
+}
+$db = new PDO('mysql:host=127.0.0.1;dbname=test;charset=utf8mb4', $_ENV['DB_USER'], $_ENV['DB_PASS'], [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+]);
+$schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+foreach (['sites', 'media', 'pages', 'content_blocks', 'blog_posts', 'portfolio_entries'] as $table) {
+    if (!preg_match("~CREATE TABLE IF NOT EXISTS `$table` (.*?)[)] ENGINE=~s", $schema, $match)) {
+        throw new RuntimeException("Missing schema for $table");
+    }
+    // Temporary tables cannot have foreign keys.
+    $definition = preg_replace('/,\s*CONSTRAINT .*/s', '', $match[1]);
+    $db->exec("CREATE TEMPORARY TABLE $table $definition) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+$db->exec("INSERT INTO sites (id,name,domain,default_hero_poster_url,default_hero_video_url_mobile)
+    VALUES (1,'RB','https://rbvideosphotos.cz','/media/img_6ad2897814d940.30216091_md.webp','/media/vid_6adb5bb5f18490.66486969.mp4')");
+$db->exec("INSERT INTO pages (id,site_id,title,slug,url_path) VALUES
+    (1,1,'Wedding','svatebni-foto-video','/svatebni-foto-video'),(2,1,'Home','home','/'),(3,1,'Prices','cenik','/cenik')");
+$db->exec("INSERT INTO media (site_id,original_filename,storage_path,width,height,mime_type)
+    VALUES (1,'photo.webp','storage/media/photo.webp',1920,1280,'image/webp')");
+$db->exec(<<<'SQL'
+INSERT INTO content_blocks (page_id,block_key,content) VALUES
+(1,'body','<img class="svc-detail__img" src="/media/photo.webp">'),
+(2,'hero_sub','Každý okamžik si zaslouží být nezapomenutelný.'),
+(3,'hero_intro','Přehledné balíčky pro svatby.'),
+(3,'cenik_card_5_title','Focení obřadu a portrétů'),(3,'cenik_card_5_price','7 000 Kč')
+SQL);
+$db->exec("INSERT INTO blog_posts (site_id,title,slug,status,content)
+    VALUES (1,'A','svatba-hospudka-ve-stodole-best','published','https://www.youtube.com/watch?v=5ZlVVcIu10U')");
+$db->exec("INSERT INTO portfolio_entries (site_id,title,slug,status,video_url)
+    VALUES (1,'B','svatba-pavlina-a-marek-krylovi','published','https://youtu.be/5ZlVVcIu10U')");
+$sql = file_get_contents(dirname(__DIR__) . '/database/migrations/148_rb_service_photos_and_wedding_links.sql');
+for ($i = 0; $i < 2; $i++) {
+    $db->exec($sql);
+    foreach ([
+        'SELECT default_hero_poster_url FROM sites' => '/media/photo.webp',
+        'SELECT default_hero_video_url_mobile FROM sites' => null,
+        "SELECT content FROM content_blocks WHERE block_key='hero_sub'" => 'Svatební focení od 7 000 Kč.',
+        "SELECT content FROM content_blocks WHERE block_key='hero_intro'" => 'Fotíme a natáčíme v Olomouci, na Moravě i po celé České republice. Přehledné balíčky pro svatby.',
+    ] as $query => $expected) {
+        if ($db->query($query)->fetchColumn() !== $expected) throw new RuntimeException($query);
+    }
+    $article = $db->query('SELECT content FROM blog_posts')->fetchColumn();
+    $film = $db->query('SELECT description FROM portfolio_entries')->fetchColumn();
+    if (substr_count($article, '/svatba-pavlina') !== 1 || substr_count($article, '/cenik') !== 1
+        || substr_count($film, '/svatba-hospudka') !== 1) throw new RuntimeException('Incorrect links');
+}
+echo "Migration 148 passed twice.\n";

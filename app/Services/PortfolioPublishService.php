@@ -61,10 +61,10 @@ class PortfolioPublishService
         $description = $entry['description'] ?? '';
         $metaDesc    = $h($entry['meta_description'] ?? strip_tags(substr($description, 0, 160)));
         $pageUrl = rtrim((string)($site['domain'] ?? ''), '/') . '/' . ltrim((string)$entry['slug'], '/');
-        $ogImageUrl = !empty($site['default_og_image_id'])
-            ? $this->resolveSiteSocialImage((int)$site['default_og_image_id'], $site)
-            : $this->absoluteMediaUrl($heroUrl, $site);
-        $twitterImageUrl = $this->resolveSiteSocialImage(
+        $ogImageUrl = $heroUrl !== ''
+            ? $this->absoluteMediaUrl($heroUrl, $site)
+            : $this->resolveSiteSocialImage((int)($site['default_og_image_id'] ?? 0), $site);
+        $twitterImageUrl = $heroUrl !== '' ? $ogImageUrl : $this->resolveSiteSocialImage(
             (int)($site['default_twitter_image_id'] ?? $site['default_og_image_id'] ?? 0),
             $site
         );

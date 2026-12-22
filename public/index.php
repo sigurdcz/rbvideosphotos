@@ -837,7 +837,7 @@ function normalizeExternalLinkRel(string $html): string
 function breadcrumbItems(string $currentLabel, string $currentUrl, array $parents = []): array
 {
     $items = [
-        ['label' => 'Uvod', 'url' => '/'],
+        ['label' => 'Úvod', 'url' => '/'],
     ];
     foreach ($parents as $parent) {
         if (!is_array($parent) || empty($parent['label']) || empty($parent['url'])) {
@@ -1036,15 +1036,16 @@ function injectPageHeadMetadata(string $html, array $site, array $meta): string
     $ogImage = trim((string)($meta['og_image'] ?? ''));
     $twitterImage = trim((string)($meta['twitter_image'] ?? ''));
     $mediaRepo = new MediaRepository();
-    // An explicitly selected page image wins; otherwise prefer site settings
-    // over route-supplied photos (e.g. portfolio or blog hero images).
+    // Explicit overrides take priority over detail photos and then site defaults.
     if (!empty($pageSeo['og_image_id'])) {
         $ogImage = (string)(resolveSocialImageUrl($mediaRepo, $pageSeo['og_image_id'], $site) ?? '');
-    } elseif (!empty($site['default_og_image_id'])) {
+    } elseif ($ogImage === '' && !empty($site['default_og_image_id'])) {
         $ogImage = (string)(resolveSocialImageUrl($mediaRepo, $site['default_og_image_id'], $site) ?? '');
     }
     if (!empty($pageSeo['twitter_image_id'])) {
         $twitterImage = (string)(resolveSocialImageUrl($mediaRepo, $pageSeo['twitter_image_id'], $site) ?? '');
+    } elseif (!empty($pageSeo['og_image_id']) || !empty($meta['og_image'])) {
+        $twitterImage = $ogImage;
     } elseif (!empty($site['default_twitter_image_id'])) {
         $twitterImage = (string)(resolveSocialImageUrl($mediaRepo, $site['default_twitter_image_id'], $site) ?? '');
     } elseif (!empty($pageSeo['og_image_id']) || !empty($site['default_og_image_id']) || $twitterImage === '') {
@@ -3081,13 +3082,8 @@ try {
     }
 
     http_response_code(404);
-    $notFoundFile = $publishedDir . '/404.html';
     header('Content-Type: text/html; charset=UTF-8');
-    if (is_file($notFoundFile)) {
-        readfile($notFoundFile);
-    } else {
-        echo '<!DOCTYPE html><html><body><h1>404 Stranka nenalezena</h1></body></html>';
-    }
+    echo \App\Services\PublishService::render404((new SiteRepository())->findFirst() ?? []);
 } catch (\Throwable $e) {
     Runtime::handleException($e);
 }

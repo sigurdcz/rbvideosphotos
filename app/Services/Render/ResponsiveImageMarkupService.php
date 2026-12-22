@@ -44,15 +44,19 @@ final class ResponsiveImageMarkupService
             $media = $storageKey !== '' ? ($mediaMap[$storageKey] ?? null) : null;
             if (is_array($media)) {
                 $responsive = [];
-                $formats = $responsiveProfile === 'portfolio-hero'
+                $formats = $responsiveProfile === 'portfolio-hero' || $isHero
                     ? ['small', 'medium', 'large']
-                    : (in_array($responsiveProfile, ['homepage-card', 'homepage-hero'], true) || $isHero
+                    : (in_array($responsiveProfile, ['homepage-card', 'homepage-hero'], true)
                         ? ['small', 'medium']
                         : ['small', 'medium', 'large']);
                 foreach ($formats as $format) {
                     $variant = $media['variants'][$format] ?? null;
                     if (!is_array($variant) || (int)$variant['width'] <= 0 || (string)$variant['path'] === '') continue;
                     $responsive[(int)$variant['width']] = self::publicUrl((string)$variant['path']);
+                }
+                $original = $media['original'];
+                if ($isHero && $original['width'] >= 1280 && $original['width'] <= 1920) {
+                    $responsive[$original['width']] ??= self::publicUrl($original['path']);
                 }
                 if ($responsive !== []) {
                     ksort($responsive);
