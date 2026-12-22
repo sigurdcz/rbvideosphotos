@@ -94,4 +94,31 @@ for ($i = 0; $i < 2; $i++) {
         throw new RuntimeException('Unexpected service background or homepage poster');
     }
 }
-echo "Migrations 148 to 151 passed twice. CMS render OK.\n";
+$sql = file_get_contents(dirname(__DIR__) . '/database/migrations/152_rb_video_service_story_links.sql');
+for ($i = 0; $i < 2; $i++) {
+    $db->exec($sql);
+    $html = (new App\Services\PageRenderer())->render(
+        $db->query("SELECT html_source FROM templates WHERE name='RB – detail video služby'")->fetchColumn(),
+        $db->query('SELECT * FROM content_blocks WHERE page_id=' . (int)$page[0])->fetchAll(PDO::FETCH_ASSOC),
+        []
+    );
+    $doc = new DOMDocument();
+    $doc->loadHTML($html, LIBXML_NOERROR);
+    $xpath = new DOMXPath($doc);
+    foreach ([
+        'svatba-penzion-fojtstvi-nikola-jirka' => 'svatba-nikola-a-jirka-kankovsti',
+        'svatba-hrad-sternberk-marketa-petr' => 'svatba-marketa-a-petr-plaskovi',
+        'svatba-u-robinsona-martina-jaroslav' => 'svatba-martina-a-jaroslav-zackovi',
+        'svatba-ruzove-udoli-ivanka-lubomir' => 'svatba-ivanka-a-lubomir-neverilovi',
+        'svatba-arboretum-bila-lhota-helena-tomas' => 'svatba-tomas-a-helena-hufovi',
+        'svatba-hospudka-ve-stodole-best' => 'svatba-pavlina-a-marek-krylovi',
+    ] as $story => $film) {
+        if ($xpath->query("//li[a[@href='/$story'] and a[@href='/$film']]")->length !== 1) {
+            throw new RuntimeException("Missing or repeated wedding links for $story");
+        }
+    }
+    if (substr_count($html, 'href="/proc-mit-svatebni-video"') !== 1 || !str_contains($html, 'href="/hodnoceni"')) {
+        throw new RuntimeException('Missing guide or reviews');
+    }
+}
+echo "Migrations 148 to 152 passed twice. CMS render OK.\n";
