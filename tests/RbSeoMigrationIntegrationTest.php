@@ -172,4 +172,16 @@ $data['post']['content'] = '<section>' . $data['post']['content'] . '</section>'
 if (!str_contains($view->render('archetypes/blog-detail', $data), 'class="bg-gallery"')) {
     throw new RuntimeException('Nested article content must stay intact');
 }
-echo "Migrations 148 to 155 passed twice. CMS render OK.\n";
+$db->exec(<<<'SQL'
+INSERT INTO content_blocks (page_id,block_key,content) VALUES
+(2,'blog_2','<img alt=""><a href="/rodinne-foceni-olomouc">Family</a>'),
+(2,'blog_3','<a href="/svatebni-fotograf-olomouc">Guide</a>')
+SQL);
+for ($i = 0; $i < 2; $i++) {
+    $db->exec(file_get_contents(dirname(__DIR__) . '/database/migrations/156_rb_homepage_article_cards.sql'));
+    $cards = $db->query("SELECT content FROM content_blocks WHERE page_id=2 AND block_key LIKE 'blog_%' ORDER BY block_key")->fetchAll(PDO::FETCH_COLUMN);
+    if (!str_contains($cards[0], '/rodinne-a-portretni-foceni') || !str_contains($cards[1], '/jak-probiha-svatebni-foceni-v-olomouci')) {
+        throw new RuntimeException('Stale article cards on homepage');
+    }
+}
+echo "Migrations 148 to 156 passed twice. CMS render OK.\n";
