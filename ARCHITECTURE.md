@@ -583,7 +583,7 @@ Inline editor umi i procedualni klice jako `faq:ID:question`, `blog:ID:title`, `
 - `sites.cookie_consent_enabled` zapina consent listu a kategorizaci souhlasu
 - `necessary` je vzdy aktivni
 - `analytics`, `marketing` a `externalVideos` se spousteji az po vyjadrenem souhlasu; vypnuta lista sama nepovoluje sledovani
-- externi prehravace YouTube a Vimeo dostanou pred vykreslenim lokalni nahled, bez aktivniho iframe. Ceske dialogove okno umoznuje jednorazove povolit konkretni video nebo lze v nastaveni cookies povolit celou kategorii. Odvolani odstrani prehravace a pri vypnuti uz spustenych sledovacich skriptu obnovi stranku.
+- externi prehravace YouTube a Vimeo dostanou pred vykreslenim lokalni nahled, bez aktivniho iframe. Ceske dialogove okno umoznuje jednorazove povolit konkretni video nebo ulozit souhlas s celou kategorii `externalVideos` pro obe sluzby bez zmeny ostatnich kategorii. Stejnou volbu lze zmenit v nastaveni cookies. Odvolani odstrani prehravace a pri vypnuti uz spustenych sledovacich skriptu obnovi stranku.
 - hlavni seed explicitne nastavuje `cookie_consent_enabled=1` a migrace `064_enable_cookie_consent_summary.sql` opravuje existujici weby; administrace jej muze nasledne vedome vypnout
 - bez ulozene volby se zobrazi pouze neblokujici kompaktni lista bez backdropu a blur; detailni modal s kategoriemi se otevre az explicitnim tlacitkem `Nastaveni`
 - zavreni detailu bez volby vrati uzivatele na kompaktni listu, zatimco prijeti, odmitnuti nebo ulozeni nastaveni listu skryje

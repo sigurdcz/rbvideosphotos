@@ -191,6 +191,7 @@ body:not(.theme-premium-photo)[data-cms-page-key="cenik"] .cenik-other{max-width
 .cms-video-dialog__actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .cms-video-dialog__actions button{flex:1 1 148px;padding:11px 14px;min-height:44px;border:1px solid #855b27;border-radius:6px;background:#fffaf4;color:#4a3218;font:600 14px/1.35 system-ui,sans-serif;cursor:pointer}
 .cms-video-dialog__actions button[data-cms-video-once]{background:#765021;color:#fff}
+.cms-video-dialog__actions button[data-cms-video-all]{flex-basis:100%}
 .theme-hero-video--facade.is-playing .theme-hero-video__poster{visibility:hidden}
 .contact-privacy {
   grid-column: 1 / -1;

@@ -446,12 +446,22 @@
     heading.id = 'cms-video-dialog-title';
     heading.textContent = 'Přehrát video z ' + provider + '?';
     var note = document.createElement('p');
-    note.textContent = 'Povolením přehrávače předáte službě ' + provider + ' svou IP adresu a údaje o zařízení. Služba může používat cookies a obdobné technologie. Toto povolení platí pouze pro vybrané video.';
-    var privacy = document.createElement('a');
-    privacy.href = vimeo ? 'https://vimeo.com/privacy' : 'https://policies.google.com/privacy?hl=cs';
-    privacy.target = '_blank';
-    privacy.rel = 'noopener noreferrer';
-    privacy.textContent = 'Zásady ochrany soukromí – ' + provider;
+    note.textContent = 'Povolením přehrávače předáte službě ' + provider + ' svou IP adresu a údaje o zařízení. Služba může používat cookies a obdobné technologie. Povolení tohoto videa platí pouze pro vybrané video.';
+    var allNote = document.createElement('p');
+    allNote.textContent = 'Povolením všech videí souhlasíte s načítáním přehrávačů YouTube i Vimeo a s používáním cookies a obdobných technologií obou služeb. Souhlas můžete kdykoli odvolat v nastavení cookies.';
+    var privacy = document.createElement('p');
+    [
+      ['YouTube', 'https://policies.google.com/privacy?hl=cs'],
+      ['Vimeo', 'https://vimeo.com/privacy']
+    ].forEach(function (item, index) {
+      if (index) privacy.appendChild(document.createElement('br'));
+      var link = document.createElement('a');
+      link.href = item[1];
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Zásady ochrany soukromí (' + item[0] + ')';
+      privacy.appendChild(link);
+    });
     var actions = document.createElement('div');
     actions.className = 'cms-video-dialog__actions';
     var decline = document.createElement('button');
@@ -466,8 +476,31 @@
       dialog.close();
       allow();
     });
-    actions.append(decline, accept);
-    dialog.append(heading, note, privacy, actions);
+    var acceptAll = document.createElement('button');
+    acceptAll.type = 'button';
+    acceptAll.setAttribute('data-cms-video-all', '');
+    acceptAll.textContent = 'Povolit přehrávání všech videí';
+    var error = document.createElement('p');
+    error.setAttribute('role', 'alert');
+    error.hidden = true;
+    acceptAll.addEventListener('click', function () {
+      var consent = window.cmsCookieConsent;
+      dialog.dataset.savingAll = '1';
+      var saved = consent && consent.savePreferences({
+        ...(consent.getPreferences() || consent.defaultPreferences()),
+        externalVideos: true
+      });
+      delete dialog.dataset.savingAll;
+      if (!saved || !canLoadExternalVideos()) {
+        error.textContent = 'Souhlas se všemi videi se nepodařilo uložit. Zkuste to znovu nebo povolte pouze toto video.';
+        error.hidden = false;
+        return;
+      }
+      dialog.close();
+      allow();
+    });
+    actions.append(decline, accept, acceptAll);
+    dialog.append(heading, note, allNote, privacy, error, actions);
     document.body.appendChild(dialog);
     dialog.addEventListener('close', function () { dialog.remove(); });
     dialog.addEventListener('keydown', function (event) { event.stopPropagation(); });
@@ -543,13 +576,19 @@
     document.querySelectorAll('.cms-video-preview[data-cms-video]').forEach(function (preview) { register(preview, false); });
     document.addEventListener('cms-cookie-consent:updated', function () {
       var dialog = document.querySelector('.cms-video-dialog[open]');
-      if (dialog) dialog.close();
-      document.querySelectorAll('.cms-video-preview[data-cms-video]').forEach(function (preview) {
-        var state = previews.get(preview);
-        if (!state) return;
-        if (canLoadExternalVideos()) state.start(false, false);
-        else state.stop();
-      });
+      var savingAll = dialog && dialog.dataset.savingAll === '1';
+      if (dialog && !savingAll) dialog.close();
+      function refreshPreviews() {
+        document.querySelectorAll('.cms-video-preview[data-cms-video]').forEach(function (preview) {
+          var state = previews.get(preview);
+          if (!state) return;
+          if (canLoadExternalVideos()) state.start(false, false);
+          else state.stop();
+        });
+      }
+      // Let the selected video start with autoplay before loading other previews.
+      if (savingAll && canLoadExternalVideos()) Promise.resolve().then(refreshPreviews);
+      else refreshPreviews();
     });
   }
 
