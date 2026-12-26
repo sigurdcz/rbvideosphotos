@@ -87,6 +87,9 @@ jobs:
           mkdir -p _deploy/storage/media
           mkdir -p _deploy/storage/published
           mkdir -p _deploy/storage/templates
+          sed -i '1i Header always set X-Robots-Tag "noindex, nofollow"\nRewriteEngine On\nRewriteRule ^(public/)?kontakt/odeslat/?$ - [F,NC,L]' _deploy/.htaccess
+          sed -i '1a define("RB_STAGING_PREVIEW", true);' _deploy/public/index.php
+          php -l _deploy/public/index.php
 
       - name: Diagnose FTPS with independent curl client (read only)
         env:

@@ -9,6 +9,24 @@
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
+if (defined('RB_STAGING_PREVIEW')) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST'
+        && rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/') === '/kontakt/odeslat') {
+        http_response_code(403);
+        exit('Staging – odesílání poptávek je vypnuté.');
+    }
+    ob_start(static function (string $body): string {
+        if (!str_contains($body, '<body')) {
+            return $body;
+        }
+        return str_replace(
+            ['<meta name="robots" content="index,follow">', '</body>'],
+            ['<meta name="robots" content="noindex,nofollow">', '<aside style="position:fixed;bottom:0;background:white;color:black;z-index:9999">Testovací web – odesílání poptávek je vypnuté.</aside></body>'],
+            $body
+        );
+    });
+}
+
 use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Env;
