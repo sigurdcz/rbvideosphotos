@@ -26,7 +26,7 @@ if (defined('RB_STAGING_PREVIEW')) {
             $layout = $homeGuide
                 ? 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 3vw;padding:clamp(20px,2vw,32px) 4%;'
                 : 'padding:clamp(20px,4vw,48px);max-width:960px;margin:2rem auto;';
-            $section = '<section class="rb-guide" style="' . $layout . 'background:#faf6ee;color:#302921;line-height:1.75">';
+            $section = '<section id="pruvodce" class="rb-guide" style="scroll-margin-top:110px;' . $layout . 'background:#faf6ee;color:#302921;line-height:1.75">';
             foreach ($pages[$previewPath] as $title => $answer) {
                 $heading = $homeGuide ? 'margin:0;font-size:clamp(22px,2vw,30px);' : 'font-size:clamp(22px,3vw,32px);';
                 $paragraph = $homeGuide ? ' style="margin:0;flex:1 1 540px"' : '';
@@ -36,7 +36,7 @@ if (defined('RB_STAGING_PREVIEW')) {
             $anchor = match ($previewPath) {
                 '/' => '<section class="section gb-home-about"',
                 '/cenik' => '<section class="section cenik-packages',
-                '/firemni-portret', '/svatba-hospudka-ve-stodole-best' => '<section class="gb-route-cta"',
+                '/firemni-portret', '/svatba-hospudka-ve-stodole-best', '/svatebni-fotograf-brno' => '<section class="gb-route-cta"',
                 default => '<div class="container svc-detail">',
             };
             if (substr_count($body, $anchor) !== 1) {
