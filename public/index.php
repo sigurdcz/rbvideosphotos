@@ -38,8 +38,16 @@ if (defined('RB_STAGING_PREVIEW')) {
             }
             $body = str_replace($anchor, $section . $anchor, $body);
         }
-        $body = preg_replace('~(<form [^>]*data-contact-form=[^>]*>)~i', '$1<fieldset disabled style="display:contents"><legend>Testovací web – poptávku nelze odeslat.</legend>', $body);
-        $body = preg_replace('~(<form [^>]*data-contact-form=[^>]*>.*?)</form>~is', '$1</fieldset></form>', $body);
+        // Keep the theme's direct grid children intact on the preview.
+        $body = preg_replace_callback(
+            '~<form\b[^>]*\bdata-contact-form=[^>]*>.*?</form>~is',
+            static fn(array $form): string => preg_replace(
+                '~<(input|select|textarea|button)\b~i',
+                '<$1 disabled',
+                $form[0]
+            ),
+            $body
+        );
         return str_replace(
             ['<meta name="robots" content="index,follow">', '</body>'],
             ['<meta name="robots" content="noindex,nofollow">', '<aside style="position:fixed;bottom:0;background:white;color:black;z-index:9999">Testovací web – odesílání poptávek je vypnuté.</aside></body>'],
