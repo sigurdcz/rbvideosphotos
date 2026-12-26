@@ -1,0 +1,21 @@
+{
+  "/": {
+    "Co chcete zachytit?": "Plánujete svatbu? Prohlédněte si <a href='/svatebni-foto-video'>svatební fotografie a video</a> nebo začněte <a href='/rande-a-zasnuby'>párovým focením</a>. Pro společné snímky s dětmi vyberte <a href='/rodinne-a-portretni-foceni'>rodinné focení</a>. Potřebujete představit svůj tým nebo značku? Podívejte se na <a href='/reklamni-foto-video'>firemní fotografie a reklamní video</a>."
+  },
+  "/svatebni-foto-video": {
+    "Máme zvolit fotografie, film, nebo obojí?": "Na fotografiích se můžete zastavit u výrazu každého hosta. Ve filmu znovu uslyšíte, jak zaznělo vaše ano. Při výběru si vedle sebe otevřete <a href='/svatba-jivova-natalie-david'>příběh Natálie a Davida z Jívové</a> a <a href='/cenik'>ceník samostatných i společných balíčků</a>.",
+    "Co když se chceme vzdálit od hostů jen na chvíli?": "Vyberte si místo na portréty blízko obřadu nebo hostiny. Do poptávky připište, kdy chcete být zpátky mezi hosty. S výběrem vám pomůže <a href='/jak-vybrat-misto-na-foceni'>průvodce výběrem místa</a>."
+  },
+  "/rodinne-a-portretni-foceni": {
+    "Jak se připravit na focení miminka s rodiči v Olomouci?": "Při výběru času vyjděte z toho, kdy bývá miminko po spánku spokojené. Přibalte oblíbenou deku a náhradní oblečení. Do <a href='/kontakt?balicek=portret-rodina#kontakt-form'>zprávy o rodinném focení</a> napište věk dětí, počet dospělých a zda si přejete fotit venku, nebo v interiéru.",
+    "Jak na společné fotky mámy a dětí na louce?": "Vyberte místo, kam se snadno dostanete i s kočárkem. Vezměte knížku, kterou si doma rádi čtete, nebo si cestou zahrajte na honěnou. Děti tak mají co dělat a vy se můžete věnovat jim. <a href='/jak-vybrat-misto-na-foceni'>Podle čeho vybrat lokalitu</a>?"
+  },
+  "/reklamni-foto-video": {
+    "Co napsat do poptávky na firemní foto a video?": "Začněte tím, kde lidé výsledek uvidí. Pro úvod webu uveďte, na které straně má zbýt místo pro nadpis. Pro video na výšku popište, co má být vidět i na displeji telefonu. Přidejte místo, termín a počet lidí před kamerou. <a href='/kontakt#kontakt-form'>Poslat zadání</a>.",
+    "Jak se připravit na business portrét?": "Vezměte si oblečení, ve kterém běžně jednáte se zákazníky. Pokud má portrét zapadnout mezi fotografie kolegů, pošlete ukázku pozadí a ořezu. Pro kulatou profilovou fotku počítejte s volným místem kolem hlavy. <a href='/reklamni-foto-video-pro-firmy'>Jak připravit firemní focení</a>."
+  },
+  "/rande-a-zasnuby": {
+    "Kde se fotit ve dvou?": "Zkuste si vybavit, kam spolu chodíte, když máte volné odpoledne. U vody můžete jít podél břehu, ve městě se zastavit v podloubí a na louce si rozložit deku. Při výběru zvažte i soukromí a <a href='/jak-vybrat-misto-na-foceni'>variantu pro špatné počasí</a>.",
+    "Chceme snímky použít na svatební oznámení. Co připravit?": "Přineste návrh oznámení s rozměry a polohou textu. Pokud ještě váháte mezi fotkou na výšku a na šířku, uveďte obě možnosti v <a href='/kontakt#kontakt-form'>poptávce párového focení</a>."
+  }
+}

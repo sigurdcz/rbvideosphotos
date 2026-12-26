@@ -15,9 +15,22 @@ if (defined('RB_STAGING_PREVIEW')) {
         http_response_code(403);
         exit('Staging – odesílání poptávek je vypnuté.');
     }
-    ob_start(static function (string $body): string {
+    $previewPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    ob_start(static function (string $body) use ($previewPath): string {
         if (!str_contains($body, '<body')) {
             return $body;
+        }
+        $pages = json_decode(file_get_contents(dirname(__DIR__) . '/database/rb-preview.json'), true, 512, JSON_THROW_ON_ERROR);
+        if (isset($pages[$previewPath])) {
+            $section = '<section class="container rb-guide" style="padding-block:2rem;max-width:960px">';
+            foreach ($pages[$previewPath] as $title => $answer) {
+                $section .= '<h2>' . htmlspecialchars($title) . '</h2><p>' . $answer . '</p>';
+            }
+            $section .= '</section>';
+            $anchor = $previewPath === '/' ? '<section class="section gb-home-about"' : '<div class="container svc-detail">';
+            $body = $previewPath === '/'
+                ? str_replace($anchor, $section . $anchor, $body)
+                : str_replace($anchor, $anchor . $section, $body);
         }
         return str_replace(
             ['<meta name="robots" content="index,follow">', '</body>'],

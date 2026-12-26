@@ -1,5 +1,7 @@
 # Staging na Active24
 
+Balíček dev nastavuje X-Robots-Tag noindex, nofollow a blokuje /kontakt/odeslat. RB_STAGING_PREVIEW zapíná dočasný náhled z database/rb-preview.json. Úpravy náhledu po schválení přeneste do obsahových bloků CMS před vydáním. Při kontrole stagingu se vyžaduje noindex.
+
 Staging je samostatný web [staging.rbvideosphotos.cz](https://staging.rbvideosphotos.cz). Push větve `dev` spouští `Deploy to Active24 (staging)`. **Všechny změny musí nejprve projít stagingem. Do `master` patří pouze uživatelem výslovně schválený konkrétní merge z ověřeného `dev`; přímý vývoj, commity, cherry-picky a přímý push změn do `master` jsou zakázané.** Automatický merge ani ruční obcházení produkčního deploymentu nejsou povolené. Nepoužíváme druhou větev pojmenovanou `staging`. Závazná pravidla: [AGENTS.md](AGENTS.md) a [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 ## 1. Povinné nastavení hostingu

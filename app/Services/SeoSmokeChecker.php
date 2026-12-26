@@ -172,7 +172,11 @@ final class SeoSmokeChecker
         }
 
         $robots = strtolower(trim($this->firstValue($xpath, '//meta[translate(@name,"ABCDEFGHIJKLMNOPQRSTUVWXYZ","abcdefghijklmnopqrstuvwxyz")="robots"]/@content')));
-        if ($robots === '' || str_contains($robots, 'noindex') || !str_contains($robots, 'index')) {
+        if (parse_url($url, PHP_URL_HOST) === 'staging.rbvideosphotos.cz') {
+            if (!in_array('noindex', array_map('trim', explode(',', $robots)), true)) {
+                $errors[] = $url . ': staging requires noindex, got ' . $robots;
+            }
+        } elseif (!in_array('index', array_map('trim', explode(',', $robots)), true)) {
             $errors[] = $url . ': expected explicit index robots directive, got ' . ($robots === '' ? '(missing)' : $robots);
         }
 
