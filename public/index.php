@@ -22,16 +22,24 @@ if (defined('RB_STAGING_PREVIEW')) {
         }
         $pages = json_decode(file_get_contents(dirname(__DIR__) . '/database/rb-preview.json'), true, 512, JSON_THROW_ON_ERROR);
         if (isset($pages[$previewPath])) {
-            $section = '<section class="container rb-guide" style="padding-block:2rem;max-width:960px">';
+            $section = '<section class="rb-guide" style="padding:clamp(20px,4vw,48px);max-width:960px;margin:2rem auto;background:#faf6ee;color:#302921;line-height:1.75">';
             foreach ($pages[$previewPath] as $title => $answer) {
-                $section .= '<h2>' . htmlspecialchars($title) . '</h2><p>' . $answer . '</p>';
+                $section .= '<h2 style="font-size:clamp(22px,3vw,32px);line-height:1.25">' . htmlspecialchars($title) . '</h2><p>' . $answer . '</p>';
             }
-            $section .= '</section>';
-            $anchor = $previewPath === '/' ? '<section class="section gb-home-about"' : '<div class="container svc-detail">';
-            $body = $previewPath === '/'
-                ? str_replace($anchor, $section . $anchor, $body)
-                : str_replace($anchor, $anchor . $section, $body);
+            $section = str_replace('<a ', '<a style="text-decoration:underline;text-underline-offset:3px;color:#764514" ', $section . '</section>');
+            $anchor = match ($previewPath) {
+                '/' => '<section class="section gb-home-about"',
+                '/cenik' => '<section class="section cenik-packages',
+                '/firemni-portret', '/svatba-hospudka-ve-stodole-best' => '<section class="gb-route-cta"',
+                default => '<div class="container svc-detail">',
+            };
+            if (substr_count($body, $anchor) !== 1) {
+                throw new LogicException('Missing or ambiguous preview location: ' . $previewPath);
+            }
+            $body = str_replace($anchor, $section . $anchor, $body);
         }
+        $body = preg_replace('~(<form [^>]*data-contact-form=[^>]*>)~i', '$1<fieldset disabled style="display:contents"><legend>Testovací web – poptávku nelze odeslat.</legend>', $body);
+        $body = preg_replace('~(<form [^>]*data-contact-form=[^>]*>.*?)</form>~is', '$1</fieldset></form>', $body);
         return str_replace(
             ['<meta name="robots" content="index,follow">', '</body>'],
             ['<meta name="robots" content="noindex,nofollow">', '<aside style="position:fixed;bottom:0;background:white;color:black;z-index:9999">Testovací web – odesílání poptávek je vypnuté.</aside></body>'],
