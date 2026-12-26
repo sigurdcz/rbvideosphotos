@@ -22,9 +22,15 @@ if (defined('RB_STAGING_PREVIEW')) {
         }
         $pages = json_decode(file_get_contents(dirname(__DIR__) . '/database/rb-preview.json'), true, 512, JSON_THROW_ON_ERROR);
         if (isset($pages[$previewPath])) {
-            $section = '<section class="rb-guide" style="padding:clamp(20px,4vw,48px);max-width:960px;margin:2rem auto;background:#faf6ee;color:#302921;line-height:1.75">';
+            $homeGuide = $previewPath === '/';
+            $layout = $homeGuide
+                ? 'display:flex;flex-wrap:wrap;align-items:center;gap:10px 3vw;padding:clamp(20px,2vw,32px) 4%;'
+                : 'padding:clamp(20px,4vw,48px);max-width:960px;margin:2rem auto;';
+            $section = '<section class="rb-guide" style="' . $layout . 'background:#faf6ee;color:#302921;line-height:1.75">';
             foreach ($pages[$previewPath] as $title => $answer) {
-                $section .= '<h2 style="font-size:clamp(22px,3vw,32px);line-height:1.25">' . htmlspecialchars($title) . '</h2><p>' . $answer . '</p>';
+                $heading = $homeGuide ? 'margin:0;font-size:clamp(22px,2vw,30px);' : 'font-size:clamp(22px,3vw,32px);';
+                $paragraph = $homeGuide ? ' style="margin:0;flex:1 1 540px"' : '';
+                $section .= '<h2 style="' . $heading . 'line-height:1.25">' . htmlspecialchars($title) . '</h2><p' . $paragraph . '>' . $answer . '</p>';
             }
             $section = str_replace('<a ', '<a style="text-decoration:underline;text-underline-offset:3px;color:#764514" ', $section . '</section>');
             $anchor = match ($previewPath) {
